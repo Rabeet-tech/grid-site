@@ -5,14 +5,18 @@ from datetime import datetime, timezone
 from sqlalchemy import (
     JSON,
     BigInteger,
+    Boolean,
     Column,
     Date,
     DateTime,
+    ForeignKey,
     Integer,
     MetaData,
     Table,
     Text,
     TypeDecorator,
+    false,
+    true,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
@@ -51,6 +55,10 @@ def pk():
 
 def text(name: str, default: str = "", **kw):
     return Column(name, Text, nullable=False, default=default, server_default=default, **kw)
+
+
+def flag(name: str, default: bool = False):
+    return Column(name, Boolean, nullable=False, default=default, server_default=true() if default else false())
 
 
 def created():
@@ -102,4 +110,37 @@ rate_limits = Table(
     Column("bucket", Text, primary_key=True),
     Column("window_start", BigInteger, primary_key=True),
     Column("hits", Integer, nullable=False),
+)
+
+admins = Table(
+    "admins", metadata,
+    pk(),
+    text("name"),
+    text("email", unique=True),
+    text("role", default="editor"),
+    text("password_hash"),
+    flag("must_change"),
+    flag("active", True),
+    Column("last_login", UTC),
+    created(),
+)
+
+admin_sessions = Table(
+    "admin_sessions", metadata,
+    Column("token_hash", Text, primary_key=True),
+    Column("admin_id", Id, ForeignKey("admins.id", ondelete="CASCADE"), nullable=False, index=True),
+    text("csrf"),
+    text("device"),
+    Column("last_seen", UTC, nullable=False),
+    Column("expires_at", UTC, nullable=False),
+    created(),
+)
+
+activity = Table(
+    "activity", metadata,
+    pk(),
+    text("actor"),
+    text("action"),
+    text("subject"),
+    created(),
 )

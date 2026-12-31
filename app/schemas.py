@@ -97,5 +97,46 @@ class SettingsPatch(Body):
     departments: Annotated[list[line(80, 1)], Field(min_length=1, max_length=40)] = None
 
 
+Role = Literal["editor", "lead", "president"]
+
+
+def _strong(value: str) -> str:
+    if len(set(value)) < 6:
+        raise ValueError("Use a less repetitive password.")
+    return value
+
+
+NewPassword = Annotated[str, Field(min_length=12, max_length=200), AfterValidator(_strong)]
+
+
+class LoginIn(Body):
+    email: Email
+    password: Annotated[str, Field(min_length=1, max_length=200)]
+
+
+class PasswordChange(Body):
+    current: Annotated[str, Field(min_length=1, max_length=200)]
+    new: NewPassword
+
+
+class SetupIn(Body):
+    token: Annotated[str, Field(min_length=1, max_length=200)]
+    name: line(100, 2)
+    email: Email
+    password: NewPassword
+
+
+class AccountIn(Body):
+    name: line(100, 2)
+    email: Email
+    role: Role
+
+
+class AccountPatch(Body):
+    name: line(100, 2) = None
+    role: Role = None
+    active: bool = None
+
+
 MemberPatch = patch_of(MemberIn)
 LogPatch = patch_of(LogIn)

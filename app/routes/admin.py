@@ -2,44 +2,30 @@
 
 import csv
 import io
-import secrets
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import select
 from starlette.concurrency import run_in_threadpool
 
-from .. import limits, site
-from ..config import admin_token
+from .. import site
+from ..auth import Admin, needs, record
 from ..db import add, change, get, remove, rows
 from ..schemas import ApplicationPatch, LogIn, LogPatch, MemberIn, MemberPatch, SettingsPatch
 from ..storage import read_image
-from ..tables import applications, log_entries, members
+from ..tables import activity, applications, log_entries, members
 from .public import list_members, log_out, member_out
 
 
-def require_admin(request: Request) -> None:
-    expected = admin_token()
-    if not expected:
-        raise HTTPException(503, "Admin access is off. Set ADMIN_TOKEN (16 characters or more).")
-    db, bucket = request.app.state.db, f"admin-fail:{limits.visitor(request)}"
-    limits.check(db, bucket, 10, 900)
-    scheme, _, given = request.headers.get("authorization", "").partition(" ")
-    if scheme.lower() != "bearer" or not secrets.compare_digest(given.strip().encode(), expected.encode()):
-        with_failure_counted(db, bucket)
-        raise HTTPException(401, "Sign in to continue.", headers={"WWW-Authenticate": "Bearer"})
-
-
-def with_failure_counted(db, bucket: str) -> None:
-    limits.hit(db, bucket, 1_000_000, 900)
-
-
-router = APIRouter(prefix="/api/admin", dependencies=[Depends(require_admin)])
+router = APIRouter(prefix="/api/admin")
+Editor = Annotated[Admin, Depends(needs("editor"))]
+Lead = Annotated[Admin, Depends(needs("lead"))]
+President = Annotated[Admin, Depends(needs("president"))]
 
 
 # ---------- applications ----------
 @router.get("/applications")
-def list_applications(request: Request, status: Literal["new", "accepted", "waitlist", "rejected"] | None = None):
+def list_applications(request: Request, _: Lead, status: Literal["new", "accepted", "waitlist", "rejected"] | None = None):
     stmt = select(applications).order_by(applications.c.created_at.desc(), applications.c.id.desc())
     if status:
         stmt = stmt.where(applications.c.status == status)
@@ -66,52 +52,60 @@ def csv_response(filename: str, columns: list[str], data: list[dict]) -> Respons
 
 
 @router.get("/applications.csv")
-def export_applications(request: Request):
+def export_applications(request: Request, who: Lead):
     with request.app.state.db.tx() as conn:
+        record(conn, who, "Exported applications")
         data = rows(conn, select(applications).order_by(applications.c.id))
     return csv_response("applications.csv", ["id", "name", "email", "department", "status", "created_at"], data)
 
 
 @router.patch("/applications/{id_}")
-def update_application(request: Request, id_: int, body: ApplicationPatch):
+def update_application(request: Request, who: Lead, id_: int, body: ApplicationPatch):
     with request.app.state.db.tx() as conn:
-        return change(conn, applications, id_, body.model_dump(), "Application")
+        row = change(conn, applications, id_, body.model_dump(), "Application")
+        record(conn, who, f"Set application to {row['status']}", row["name"])
+        return row
 
 
 @router.delete("/applications/{id_}", status_code=204)
-def delete_application(request: Request, id_: int):
+def delete_application(request: Request, who: President, id_: int):
     with request.app.state.db.tx() as conn:
-        remove(conn, applications, id_, "Application")
+        row = remove(conn, applications, id_, "Application")
+        record(conn, who, "Deleted application", row["name"])
 
 
 # ---------- members ----------
 @router.get("/members")
-def all_members(request: Request):
+def all_members(request: Request, _: Editor):
     with request.app.state.db.tx() as conn:
         return list_members(conn)
 
 
 @router.post("/members", status_code=201)
-def create_member(request: Request, body: MemberIn):
+def create_member(request: Request, who: Editor, body: MemberIn):
     with request.app.state.db.tx() as conn:
+        record(conn, who, "Added member", body.name)
         return member_out(add(conn, members, body.model_dump()))
 
 
 @router.patch("/members/{id_}")
-def update_member(request: Request, id_: int, body: MemberPatch):
+def update_member(request: Request, who: Editor, id_: int, body: MemberPatch):
     with request.app.state.db.tx() as conn:
-        return member_out(change(conn, members, id_, body.model_dump(exclude_unset=True), "Member"))
+        row = change(conn, members, id_, body.model_dump(exclude_unset=True), "Member")
+        record(conn, who, "Edited member", row["name"])
+        return member_out(row)
 
 
 @router.delete("/members/{id_}", status_code=204)
-def delete_member(request: Request, id_: int):
+def delete_member(request: Request, who: Editor, id_: int):
     with request.app.state.db.tx() as conn:
         gone = remove(conn, members, id_, "Member")
+        record(conn, who, "Removed member", gone["name"])
     request.app.state.storage.delete(gone["photo"])
 
 
 @router.put("/members/{id_}/photo")
-async def set_member_photo(request: Request, id_: int):
+async def set_member_photo(request: Request, _: Editor, id_: int):
     data = await read_image(request)
     return await run_in_threadpool(replace_photo, request, members, id_, data, "Member")
 
@@ -133,34 +127,49 @@ def replace_photo(request: Request, table, id_: int, data: bytes, what: str) -> 
 
 # ---------- log ----------
 @router.post("/log", status_code=201)
-def create_log(request: Request, body: LogIn):
+def create_log(request: Request, who: Editor, body: LogIn):
     with request.app.state.db.tx() as conn:
+        record(conn, who, "Added log entry", body.title)
         return log_out(add(conn, log_entries, body.model_dump()))
 
 
 @router.patch("/log/{id_}")
-def update_log(request: Request, id_: int, body: LogPatch):
+def update_log(request: Request, who: Editor, id_: int, body: LogPatch):
     with request.app.state.db.tx() as conn:
-        return log_out(change(conn, log_entries, id_, body.model_dump(exclude_unset=True), "Log entry"))
+        row = change(conn, log_entries, id_, body.model_dump(exclude_unset=True), "Log entry")
+        record(conn, who, "Edited log entry", row["title"])
+        return log_out(row)
 
 
 @router.delete("/log/{id_}", status_code=204)
-def delete_log(request: Request, id_: int):
+def delete_log(request: Request, who: Editor, id_: int):
     with request.app.state.db.tx() as conn:
-        remove(conn, log_entries, id_, "Log entry")
+        row = remove(conn, log_entries, id_, "Log entry")
+        record(conn, who, "Deleted log entry", row["title"])
 
 
 # ---------- settings ----------
 @router.get("/settings")
-def get_settings(request: Request):
+def get_settings(request: Request, _: Editor):
     with request.app.state.db.tx() as conn:
         return site.load(conn)
 
 
 @router.patch("/settings")
-def patch_settings(request: Request, body: SettingsPatch):
+def patch_settings(request: Request, who: President, body: SettingsPatch):
     values = body.model_dump(exclude_unset=True)
     if not values:
         raise HTTPException(400, "Nothing to change.")
     with request.app.state.db.tx() as conn:
+        record(conn, who, "Changed settings", ", ".join(values))
         return site.save(conn, values)
+
+
+# ---------- activity ----------
+@router.get("/activity")
+def get_activity(request: Request, _: President, before: int | None = None):
+    stmt = select(activity).order_by(activity.c.id.desc()).limit(100)
+    if before:
+        stmt = stmt.where(activity.c.id < before)
+    with request.app.state.db.tx() as conn:
+        return rows(conn, stmt)

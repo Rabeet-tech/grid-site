@@ -64,8 +64,8 @@ def check(db: Database, bucket: str, limit: int, window: int) -> None:
         raise _refuse(retry)
 
 
-def hit(db: Database, bucket: str, limit: int, window: int) -> None:
-    """Count this request, then refuse if it went over."""
+def count(db: Database, bucket: str, window: int) -> tuple[float, int]:
+    """Count one request. Returns how full the bucket is and how long until it frees up."""
     start = int(time.time() // window * window)
     dialect = sqlite if db.is_sqlite else postgresql
     stmt = dialect.insert(t).values(bucket=bucket, window_start=start, hits=1)
@@ -75,14 +75,20 @@ def hit(db: Database, bucket: str, limit: int, window: int) -> None:
         used, retry = _used(conn, bucket, window, hits)
         if random.random() < 0.01:
             conn.execute(delete(t).where(t.c.window_start < start - 172800))
+    return used, retry
+
+
+def hit(db: Database, bucket: str, limit: int, window: int) -> None:
+    """Count this request, then refuse if it went over."""
+    used, retry = count(db, bucket, window)
     if used > limit:
         raise _refuse(retry)
 
 
-def limit(name: str, count: int, window: int):
-    """Route dependency: at most `count` requests per `window` seconds from one visitor."""
+def limit(name: str, most: int, window: int):
+    """Route dependency: at most `most` requests per `window` seconds from one visitor."""
 
     def dependency(request: Request) -> None:
-        hit(request.app.state.db, f"{name}:{visitor(request)}", count, window)
+        hit(request.app.state.db, f"{name}:{visitor(request)}", most, window)
 
     return dependency

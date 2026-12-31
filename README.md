@@ -46,7 +46,15 @@ Public
 | `GET /api/log` | milestones, newest first |
 | `POST /api/applications` | `{name, email, department}`. 201 ok, 409 already applied, 403 closed, 422 invalid, 429 too many (5 per 10 min per IP) |
 
-Admin (`Authorization: Bearer <ADMIN_TOKEN>`; all return 503 if no token is set)
+Admin. Leads sign in with an account; scripts can send `Authorization: Bearer <ADMIN_TOKEN>`, which acts as president.
+
+| Role | Can do |
+|---|---|
+| Editor | members, log and other content |
+| Lead | everything an editor can, plus read, review and export applications |
+| President | everything, plus settings, accounts, the activity record and deleting applications |
+
+The first account is made with `POST /api/auth/setup` (`{token, name, email, password}`, where `token` is `ADMIN_TOKEN`). It also creates the tables on an empty Supabase database. Calling it again with an existing admin's email resets that password, so keep `ADMIN_TOKEN` private.
 
 | | |
 |---|---|

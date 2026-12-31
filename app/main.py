@@ -11,7 +11,7 @@ from . import config as config_module
 from .config import ROOT
 from .db import Database
 from .middleware import Guard
-from .routes import admin, public
+from .routes import accounts, admin, public
 from .storage import SAFE_NAME, Storage
 
 log = logging.getLogger("grid")
@@ -28,9 +28,10 @@ def create_app() -> FastAPI:
     app.state.config = config
     app.state.db = Database(config)
     app.state.storage = Storage(config)
-    app.add_middleware(Guard)
+    app.add_middleware(Guard, config=config)
     app.include_router(public.router)
     app.include_router(admin.router)
+    app.include_router(accounts.router)
 
     @app.exception_handler(RequestValidationError)
     async def invalid(_request: Request, exc: RequestValidationError):

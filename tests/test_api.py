@@ -1,20 +1,8 @@
 import pytest
-from fastapi.testclient import TestClient
 
-TOKEN = "t" * 32
-AUTH = {"Authorization": f"Bearer {TOKEN}"}
+from .conftest import AUTH
+
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
-
-
-@pytest.fixture
-def client(tmp_path, monkeypatch):
-    monkeypatch.setenv("GRID_DB", str(tmp_path / "test.db"))
-    monkeypatch.setenv("GRID_PHOTO_DIR", str(tmp_path / "photos"))
-    monkeypatch.setenv("ADMIN_TOKEN", TOKEN)
-    from app.main import create_app
-
-    with TestClient(create_app()) as c:
-        yield c
 
 
 def apply(client, email="ali@gmail.com", **over):

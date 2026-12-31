@@ -1,1 +1,18 @@
-/app
+# secrets and local data
+.env
+.env.*
+!.env.example
+data/
+static/photos/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# tooling
+.vercel/
+node_modules/
+.DS_Store

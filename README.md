@@ -3,19 +3,26 @@
 Your design (`static/index.html`) plus a small FastAPI backend. The page works without the API (it just shows the placeholder cards), and lights up when the API is there.
 
 Dark mode: toggle in the nav (half-circle icon). It starts from the visitor's system setting and remembers their choice (`localStorage` key `grid-theme`). Colours live in the `:root[data-theme="dark"]` block at the top of the CSS.
- new
+
 ## Run it
 
 ```bash
-pip install -r requirements.txt
-cp .env.example .env            # then set ADMIN_TOKEN (python -m app.cli token)
-export ADMIN_TOKEN=...          # or load .env however you like
-uvicorn app.main:create_app --factory --reload
-# site: http://127.0.0.1:8000     API docs: http://127.0.0.1:8000/docs
-python -m pytest                # tests
+python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+export ADMIN_TOKEN=$(python -m app.cli token)      # keep this value, it unlocks the admin API
+uvicorn index:app --reload                         # http://127.0.0.1:8000
+python -m pytest                                   # tests
 ```
 
-Data lives in `data/grid.db` (SQLite). Back that file up; that's the whole database.
+With no `DATABASE_URL`, data goes into a local SQLite file (`data/grid-dev.db`).
+
+## Connect Supabase
+
+1. Supabase > Connect > **Transaction pooler**, copy the string (port 6543) into `DATABASE_URL`.
+2. Create the tables: `python -m app.cli migrate`. It applies every file in `supabase/migrations` once.
+3. For photo uploads, also set `SUPABASE_URL` and `SUPABASE_SECRET_KEY`.
+
+Every table has row level security on and no policies, so Supabase's public API key can't read student data. Only this server can.
 
 ## Load your real content
 
@@ -58,9 +65,11 @@ curl -X PATCH http://127.0.0.1:8000/api/admin/settings \
   -d '{"applications_label": "Applications close 30 Nov"}'
 ```
 
-## Deploying
+## Deploying to Vercel
 
-- Run behind HTTPS (Caddy/nginx, or a host like Render/Fly/Railway) with `uvicorn ... --factory --proxy-headers` so rate limiting sees real client IPs.
-- Set `GRID_DOCS=0` to hide `/docs`.
-- Keep `data/` and `static/photos/` on persistent disk. On hosts with ephemeral disks, point `GRID_DB` and `GRID_PHOTO_DIR` at a mounted volume.
-- Rate limits are in-memory per process: fine for one worker, use one worker (or move to Redis later).
+1. Import the repo on Vercel. It finds the app through `pyproject.toml`; there is nothing to configure.
+2. Add `ADMIN_TOKEN`, `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_SECRET_KEY` under Environment Variables.
+3. Run `python -m app.cli migrate` once from your machine with the same `DATABASE_URL`.
+
+`vercel.json` runs the server in Mumbai (`bom1`). Create the Supabase project in the same region so queries stay fast.
+Rate limits are stored in the database, so they hold across all Vercel instances.

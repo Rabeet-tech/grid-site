@@ -61,7 +61,7 @@
   GRID.read = function (form) {
     var body = {};
     Array.prototype.forEach.call(form.elements, function (f) {
-      if (!f.name || f.disabled) return;
+      if (!f.name || f.disabled || f.dataset.skip !== undefined) return;
       if (f.type === "checkbox" && f.dataset.list !== undefined) { body[f.name] = body[f.name] || []; if (f.checked) body[f.name].push(f.value); }
       else if (f.type === "checkbox") body[f.name] = f.checked;
       else if (f.type === "radio") { if (f.checked) body[f.name] = f.value; }
@@ -112,7 +112,10 @@
       button.disabled = true; button.textContent = "Sending"; GRID.say(form, "");
       GRID.api("POST", form.dataset.post, GRID.read(form)).then(function (r) {
         button.disabled = false; button.textContent = label;
-        if (!r.ok) { GRID.showErrors(form, r.data.errors); return GRID.say(form, r.message, "bad"); }
+        if (!r.ok) {
+          var shown = GRID.showErrors(form, r.data.errors), all = Object.keys(r.data.errors || {});
+          return GRID.say(form, all.length && !shown ? r.data.errors[all[0]] : r.message, "bad");
+        }
         form.dispatchEvent(new CustomEvent("sent", { detail: r.data, bubbles: true }));
         if (form.dataset.thanks) { form.reset(); GRID.say(form, form.dataset.thanks, "good"); }
       });

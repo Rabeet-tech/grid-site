@@ -109,6 +109,28 @@ class AgendaItem(Body):
     title: line(160, 1)
 
 
+class Track(Body):
+    name: line(80, 1)
+    about: line(400) = ""
+
+
+class Prize(Body):
+    place: line(60, 1)
+    reward: line(160, 1)
+
+
+class Winner(Body):
+    place: line(60, 1)
+    team: line(100, 1)
+    project: line(200) = ""
+    url: Url = ""
+
+
+class Teammate(Body):
+    name: line(100, 2)
+    reg_no: RegNo
+
+
 class EventIn(Body):
     title: line(120, 3)
     kind: EventKind
@@ -122,6 +144,12 @@ class EventIn(Body):
     closes_at: AwareDatetime | None = None
     agenda: Annotated[list[AgendaItem], Field(max_length=40)] = []
     recap: prose(12000) = ""
+    team_min: Annotated[int, Field(ge=1, le=20)] = 1
+    team_max: Annotated[int, Field(ge=1, le=20)] = 1
+    tracks: Annotated[list[Track], Field(max_length=12)] = []
+    prizes: Annotated[list[Prize], Field(max_length=12)] = []
+    rules: prose(12000) = ""
+    winners: Annotated[list[Winner], Field(max_length=20)] = []
     published: bool = False
 
 
@@ -131,11 +159,20 @@ class RegistrationIn(Body):
     reg_no: RegNo
     phone: Phone = ""
     department: line(80, 1)
+    team_name: line(60) = ""
+    teammates: Annotated[list[Teammate], Field(max_length=19)] = []
+    track: line(80) = ""
+    needs_team: bool = False
     consent: Agreed
 
 
 class RegistrationPatch(Body):
     status: RegistrationStatus
+
+
+class MatchIn(Body):
+    team_name: line(60, 2)
+    registrations: Annotated[list[int], Field(min_length=2, max_length=20), AfterValidator(_no_repeats)]
 
 
 class CheckIn(Body):

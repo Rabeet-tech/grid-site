@@ -20,6 +20,7 @@ templates.env.trim_blocks = templates.env.lstrip_blocks = True
 
 NAV = [
     ("/events", "Events"),
+    ("/hackathons", "Hackathons"),
     ("/team", "Team"),
     ("/log", "Log"),
 ]

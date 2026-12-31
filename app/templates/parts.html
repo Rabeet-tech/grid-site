@@ -100,3 +100,22 @@
   </div>
 </figure>
 {% endmacro %}
+
+{% macro tracks(items) %}
+<ul class="tracks">{% for t in items %}<li><h3>{{ t.name }}</h3>{% if t.about %}<p>{{ t.about }}</p>{% endif %}</li>{% endfor %}</ul>
+{% endmacro %}
+
+{% macro prizes(items) %}
+<ul class="prizes">{% for p in items %}<li><span>{{ p.place }}</span><b class="display">{{ p.reward }}</b></li>{% endfor %}</ul>
+{% endmacro %}
+
+{% macro winners(items) %}
+<ul class="winners">{% for w in items %}<li><span>{{ w.place }}</span><div><h3>{{ w.team }}</h3>{% if w.project %}<p>{% if w.url %}<a href="{{ w.url }}" rel="noopener noreferrer" target="_blank">{{ w.project }}</a>{% else %}{{ w.project }}{% endif %}</p>{% endif %}</div></li>{% endfor %}</ul>
+{% endmacro %}
+
+{% macro hours(e) %}
+<figure class="hours" data-start="{{ e.starts_at.isoformat() }}" data-end="{{ e.ends_at.isoformat() }}">
+  <canvas role="img" aria-label="A grid where every square is one hour"></canvas>
+  <figcaption><b class="display" data-hours-count></b> <span data-hours-text></span></figcaption>
+</figure>
+{% endmacro %}

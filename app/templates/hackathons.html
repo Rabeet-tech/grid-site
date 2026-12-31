@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% import "parts.html" as ui with context %}
+{% block main %}
+<div class="wrap">
+  <header class="page-top"><h1>Hackathons</h1><p class="lede">One idea, one team, a fixed number of hours. Bring your own crew, or register alone and we'll match you with people who need what you know.</p></header>
+  {% for e in coming %}
+  <section class="hack{% if not loop.first %} section{% endif %}">
+    <div class="hack-top">
+      <div><h2>{{ e.title }}</h2><p class="lede" style="margin-top:12px">{{ e.summary }}</p><p style="margin-top:8px">{{ e.when }}{% if e.venue %}, {{ e.venue }}{% endif %}</p></div>
+      <a class="btn go" href="/events/{{ e.slug }}">{% if e.entry == 'open' %}Register{% elif e.entry == 'waitlist' %}Join the waitlist{% else %}See details{% endif %}</a>
+    </div>
+    {% if loop.first %}{{ ui.hours(e) }}{% endif %}
+    {% if e.tracks or e.prizes %}
+    <div class="hack-two">
+      {% if e.tracks %}<div class="sheet"><h3>Tracks</h3>{{ ui.tracks(e.tracks) }}</div>{% endif %}
+      {% if e.prizes %}<div class="sheet"><h3>Prizes</h3>{{ ui.prizes(e.prizes) }}</div>{% endif %}
+    </div>
+    {% endif %}
+  </section>
+  {% else %}
+  <div class="empty"><h3>No hackathon on the calendar yet</h3><p>The next one gets announced here first, with its tracks and prizes. Other events are on the <a href="/events">events page</a>.</p></div>
+  {% endfor %}
+
+  {% if past %}
+  <section class="section">
+    <div class="head"><h2>Past builds</h2></div>
+    <div class="hack">
+      {% for e in past %}
+      <article class="sheet">
+        <h3><a href="/events/{{ e.slug }}">{{ e.title }}</a>, {{ e.start.strftime('%B %Y') }}</h3>
+        {% if e.winners %}{{ ui.winners(e.winners) }}{% else %}<p style="padding:12px 36px 20px">{{ e.summary }}</p>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="/assets/events.js?v={{ release }}" defer></script>{% endblock %}

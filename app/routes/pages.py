@@ -30,6 +30,13 @@ def events(request: Request):
         return render(request, "events.html", "Events", "Hackathons, workshops, talks and meetups by G.R.I.D at NUST PNEC.", site=site.load(conn), coming=coming, past=past, plan=rules.plan(coming))
 
 
+@router.get("/hackathons")
+def hackathons(request: Request):
+    with request.app.state.db.tx() as conn:
+        coming, past = rules.split(rules.listing(conn, kind="Hackathon"))
+        return render(request, "hackathons.html", "Hackathons", "Upcoming hackathons by G.R.I.D, their tracks and prizes, and who won the last ones.", site=site.load(conn), coming=coming, past=past)
+
+
 @router.get("/calendar.ics")
 def calendar(request: Request):
     with request.app.state.db.tx() as conn:
@@ -58,10 +65,14 @@ def ticket(request: Request, code: str):
     with request.app.state.db.tx() as conn:
         t = rules.ticket(conn, code)
         e = rules.listing(conn, drafts=True, id=t["event_id"])[0]
+        crew = []
+        if t["team_name"]:
+            same = rows(conn, select(registrations.c.name, registrations.c.teammates).where(registrations.c.event_id == e["id"], registrations.c.team_name == t["team_name"], registrations.c.status != "cancelled").order_by(registrations.c.id))
+            crew = [name for r in same for name in (r["name"], *(m["name"] for m in r["teammates"]))]
         ahead = 0
         if t["status"] == "waitlisted":
             ahead = len(rows(conn, select(registrations.c.id).where(registrations.c.event_id == e["id"], registrations.c.status == "waitlisted", registrations.c.id < t["id"])))
-        return render(request, "ticket.html", "Your ticket", site=site.load(conn), private=True, t=t, e=e, ahead=ahead, link=f"{base_url(request)}/ticket/{t['code']}")
+        return render(request, "ticket.html", "Your ticket", site=site.load(conn), private=True, t=t, e=e, crew=crew, ahead=ahead, link=f"{base_url(request)}/ticket/{t['code']}")
 
 
 @router.get("/team")

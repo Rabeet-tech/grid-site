@@ -37,6 +37,15 @@ BODY = """This is sample text for trying out the page.
 Leads can format this with **bold**, lists and [links](https://example.com)."""
 # title, kind, starts in days, hours long, venue, capacity, extra
 EVENTS = [
+    ("Sample: Tidebreak 24", "Hackathon", 19, 24, "Main library", 30, {
+        "agenda": AGENDA, "team_min": 2, "team_max": 4, "rules": "- Start from scratch when the clock starts\n- Libraries and open APIs are fine\n- One submission per team",
+        "tracks": [{"name": "Sea", "about": "Anything that helps ships, ports or the people on them."}, {"name": "Campus", "about": "Fix something that annoys you every single day."}, {"name": "Wild card", "about": "Make the judges laugh, then make them think."}],
+        "prizes": [{"place": "First", "reward": "Sample prize A"}, {"place": "Second", "reward": "Sample prize B"}, {"place": "Best first-timers", "reward": "Sample prize C"}],
+    }),
+    ("Sample: Hack the Harbour", "Hackathon", -64, 12, "Main library", 30, {
+        "recap": "A sample recap of a past hackathon.", "team_max": 4,
+        "winners": [{"place": "First", "team": "Null Pointers", "project": "Tide predictor from phone sensors", "url": "https://example.com"}, {"place": "Second", "team": "Sample Squad", "project": "Canteen queue camera"}],
+    }),
     ("Sample: Git without tears", "Workshop", 6, 3, "Computer lab 2", 40, {"agenda": AGENDA}),
     ("Sample: Sonar signals talk", "Talk", 13, 2, "Main auditorium", None, {"registration": False}),
     ("Sample: Intro to embedded Rust", "Workshop", 27, 4, "Electronics lab", 2, {}),
@@ -63,7 +72,7 @@ def fill(db: Database) -> None:
                 starts_at=start, ends_at=start + timedelta(hours=hours), capacity=capacity, published=True, **extra,
             )
             row = add(conn, events, {**event.model_dump(), "slug": rules.slug_for(conn, title)})
-            if capacity:
+            if capacity and event.team_max == 1:
                 for n in range(min(capacity, 23)):
                     if days > 0:
                         rules.register(conn, row["id"], {"name": f"Sample Student {n + 1}", "email": f"student{n + 1}@example.com", "reg_no": f"4000{n:02}", "phone": "", "department": "Computer Science"})

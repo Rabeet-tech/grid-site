@@ -308,6 +308,29 @@ h3 { font-size: clamp(25px, 2.6vw, 32px); line-height: 1; }
 .qr { width: 240px; background: #fff; }
 .ticket-stub .code { font-size: 21px; }
 
+/* ---------- hackathons ---------- */
+.tracks { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-top: 20px; border-top: 1px solid var(--edge); gap: 1px; overflow: hidden; }
+.hack-two .tracks { grid-template-columns: minmax(0, 1fr); }
+.tracks li { padding: 20px calc(var(--u) * 1.5); box-shadow: 0 0 0 1px var(--edge); }
+.tracks p { margin-top: 8px; }
+.prizes li, .winners li { display: grid; grid-template-columns: 9em 1fr; gap: 16px; align-items: baseline; padding: 14px calc(var(--u) * 1.5); border-top: 1px solid var(--edge); }
+.prizes, .winners { margin-top: 20px; }
+.prizes b { font-size: clamp(24px, 2.6vw, 34px); }
+.winners li:first-child { background: var(--orange); color: var(--on-orange); }
+.hours { border: 1px solid var(--ink); background: var(--sheet); }
+.hours canvas { width: 100%; }
+.hours figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 14px var(--u); border-top: 1px solid var(--ink); }
+.hours figcaption b { font-size: 48px; }
+.hack { display: grid; gap: var(--u); }
+.hack-top { display: grid; grid-template-columns: 1fr auto; gap: var(--u); align-items: end; }
+.hack-top h2 { font-size: clamp(48px, 7.6vw, 104px); }
+.hack-two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--u); align-items: stretch; }
+.hack .sheet > h3 { padding: 20px calc(var(--u) * 1.5) 0; }
+.crew-list { display: grid; gap: 10px; }
+.mate { display: grid; grid-template-columns: 1fr 8em 44px; gap: 8px; }
+.mate button { border: 1px solid var(--ink); background: var(--sheet); }
+.mate button:hover { background: var(--solid); color: var(--on-solid); }
+
 /* ---------- title block: the bottom corner of every engineering drawing ---------- */
 .foot { margin-top: calc(var(--u) * 4); background: var(--sheet); border-top: 1px solid var(--ink); }
 .foot .wrap { padding-block: calc(var(--u) * 2); display: grid; grid-template-columns: 1fr minmax(0, 27.500rem); gap: calc(var(--u) * 2); align-items: end; }
@@ -337,6 +360,7 @@ h3 { font-size: clamp(25px, 2.6vw, 32px); line-height: 1; }
   .team .hatch { height: calc(var(--u) * 3); }
   .split { gap: var(--u); }
   .event-aside { display: contents; }
+  .hack-two, .hack-top { grid-template-columns: minmax(0, 1fr); }
   .facts-box { order: -1; }
 }
 @media (max-width: 720px) {
@@ -378,6 +402,9 @@ h3 { font-size: clamp(25px, 2.6vw, 32px); line-height: 1; }
   .next-date { flex-direction: row; gap: 14px; justify-content: flex-start; padding: 16px 18px; }
   .next-date b { font-size: 72px; } .next-date span { margin: 0; }
   .next-body { padding: 18px; }
+  .tracks li, .prizes li, .winners li { padding-inline: 18px; }
+  .prizes li, .winners li { grid-template-columns: 6em 1fr; }
+  .hack .sheet > h3 { padding: 18px 18px 0; }
   .agenda li { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 12px 18px; }
   .ticket { grid-template-columns: minmax(0, 1fr); }
   .ticket-main { padding: 18px; }

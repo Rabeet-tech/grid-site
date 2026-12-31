@@ -12,20 +12,24 @@
     <div class="event-main">
       {% if e.photo %}<img class="cover" src="{{ e.photo|photo }}" alt="" width="1200" height="675">{% endif %}
       {% if e.recap %}<section class="sheet pad prose"><h2>What happened</h2>{{ e.recap|markdown }}</section>{% endif %}
-      {% block extra_top %}{% endblock %}
+      {% if e.winners %}<section class="sheet"><h2 class="pad" style="padding-bottom:0">Winners</h2>{{ ui.winners(e.winners) }}</section>{% endif %}
+      {% if e.phase == 'live' and e.kind == 'Hackathon' %}{{ ui.hours(e) }}{% endif %}
       {% if e.body %}<section class="sheet pad prose">{{ e.body|markdown }}</section>{% endif %}
       {% if e.agenda %}
       <section class="sheet"><h2 class="pad" style="padding-bottom:0">Schedule</h2>
         <ol class="agenda">{% for a in e.agenda %}<li><span class="code">{{ a.time }}</span><b>{{ a.title }}</b></li>{% endfor %}</ol>
       </section>
       {% endif %}
-      {% block extra_end %}{% endblock %}
+      {% if e.tracks %}<section class="sheet"><h2 class="pad" style="padding-bottom:0">Tracks</h2>{{ ui.tracks(e.tracks) }}</section>{% endif %}
+      {% if e.prizes %}<section class="sheet"><h2 class="pad" style="padding-bottom:0">Prizes</h2>{{ ui.prizes(e.prizes) }}</section>{% endif %}
+      {% if e.rules %}<section class="sheet pad prose"><h2>Rules</h2>{{ e.rules|markdown }}</section>{% endif %}
     </div>
     <aside class="event-aside">
       <dl class="sheet facts-box">
         <div><dt>When</dt><dd>{{ e.when }}</dd></div>
         {% if e.venue %}<div><dt>Where</dt><dd>{{ e.venue }}</dd></div>{% endif %}
         {% if e.phase == 'upcoming' %}<div><dt>Starts in</dt><dd class="code" data-countdown="{{ e.starts_at.isoformat() }}">{{ e.start.day }} {{ e.start.strftime('%B') }}</dd></div>{% elif e.phase == 'live' %}<div class="now"><dt>Status</dt><dd>On now</dd></div>{% endif %}
+        {% if e.team_max > 1 %}<div><dt>Team size</dt><dd>{% if e.team_min == e.team_max %}{{ e.team_max }}{% else %}{{ e.team_min }} to {{ e.team_max }}{% endif %} people</dd></div>{% endif %}
         {% if e.capacity and e.phase != 'past' and e.entry != 'none' %}<div><dt>Places</dt><dd>{{ e.left }} of {{ e.capacity }} left<span class="gauge" aria-hidden="true"><i style="width:{{ [100, (e.taken / e.capacity * 100)|round|int]|min }}%"></i></span></dd></div>{% endif %}
         {% if e.phase != 'past' %}<div><dt>Calendar</dt><dd><a href="/events/{{ e.slug }}.ics">Add to calendar</a></dd></div>{% endif %}
       </dl>
@@ -33,13 +37,28 @@
       <form class="sheet pad form" id="register" data-post="/events/{{ e.slug }}/register">
         <h2 style="font-size:36px">{{ 'Get a place' if e.entry == 'open' else 'Join the waitlist' }}</h2>
         {% if e.entry == 'waitlist' %}<p>It's full, but places open up when people cancel. You move up automatically.</p>{% endif %}
-        {% block form_top %}{% endblock %}
+        {% if e.team_max > 1 %}
+        <fieldset class="field"><legend>Do you have a team?</legend>
+          <div class="picks">
+            <label class="pick"><input type="radio" name="mode" value="team" checked data-skip><span>Yes, register all of us</span></label>
+            <label class="pick"><input type="radio" name="mode" value="solo" data-skip><span>No, match me with one</span></label>
+          </div>
+        </fieldset>
+        <div class="field" data-team><label for="team_name">Team name</label><input id="team_name" name="team_name" required minlength="2" maxlength="60"></div>
+        {% endif %}
+        {% if e.tracks %}<div class="field"><label for="track">Track</label><select id="track" name="track" required><option value="">Pick one</option>{% for t in e.tracks %}<option>{{ t.name }}</option>{% endfor %}</select></div>{% endif %}
         <div class="field"><label for="name">Full name</label><input id="name" name="name" autocomplete="name" required minlength="2" maxlength="100"></div>
         <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="200"></div>
         <div class="field"><label for="reg_no">CMS ID</label><input id="reg_no" name="reg_no" required minlength="4" maxlength="24" pattern="[A-Za-z0-9\/\-]+" data-problem="Use only letters, numbers, dashes and slashes."></div>
         <div class="field"><label for="department">Department</label><select id="department" name="department" required><option value="">Pick one</option>{% for d in site.departments %}<option>{{ d }}</option>{% endfor %}<option>Other</option></select></div>
         <div class="field"><label for="phone">Phone <span class="hint">(optional)</span></label><input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="20"></div>
-        {% block form_end %}{% endblock %}
+        {% if e.team_max > 1 %}
+        <fieldset class="field" data-team id="crew" data-min="{{ e.team_min }}" data-max="{{ e.team_max }}"><legend>Teammates</legend>
+          <span class="hint">{% if e.team_min == e.team_max %}{{ e.team_max }} people{% else %}{{ e.team_min }} to {{ e.team_max }} people{% endif %} per team, including you.</span>
+          <div class="crew-list"></div>
+          <button class="btn" type="button" id="add-mate">Add a teammate</button>
+        </fieldset>
+        {% endif %}
         <div class="field"><label class="pick"><input type="checkbox" name="consent" required><span>G.R.I.D's leads can use these details to run this event. <a href="/privacy">What we store</a></span></label></div>
         <button class="btn go" type="submit">{{ 'Get my ticket' if e.entry == 'open' else 'Join the waitlist' }}</button>
         <p class="form-note" role="status"></p>

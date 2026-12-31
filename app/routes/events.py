@@ -3,14 +3,14 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlalchemy import select
+from sqlalchemy import select, update
 from starlette.concurrency import run_in_threadpool
 
 from .. import events as rules
 from ..auth import Admin, needs, record
 from ..db import add, change, get, remove, rows
 from ..limits import hit, limit
-from ..schemas import CheckIn, EventIn, EventPatch, RegistrationIn, RegistrationPatch
+from ..schemas import CheckIn, EventIn, EventPatch, MatchIn, RegistrationIn, RegistrationPatch
 from ..storage import read_image
 from ..tables import events, now, registrations
 from .admin import csv_response, replace_photo
@@ -48,7 +48,9 @@ def cancel_ticket(request: Request, code: str):
 
 
 # ---------- running events ----------
-def _check_times(event: dict) -> None:
+def _check(event: dict) -> None:
+    if event["team_max"] < event["team_min"]:
+        raise HTTPException(422, "The largest team size can't be below the smallest.")
     if event["ends_at"] <= event["starts_at"]:
         raise HTTPException(422, "The event has to end after it starts.")
     if event["closes_at"] and event["closes_at"] > event["ends_at"]:
@@ -64,7 +66,7 @@ def all_events(request: Request, _: Editor):
 @router.post("/admin/events", status_code=201)
 def create_event(request: Request, who: Editor, body: EventIn):
     values = body.model_dump()
-    _check_times(values)
+    _check(values)
     with request.app.state.db.tx() as conn:
         row = add(conn, events, {**values, "slug": rules.slug_for(conn, body.title)})
         record(conn, who, "Added event", body.title)
@@ -75,7 +77,7 @@ def create_event(request: Request, who: Editor, body: EventIn):
 def update_event(request: Request, who: Editor, id_: int, body: EventPatch):
     values = body.model_dump(exclude_unset=True)
     with request.app.state.db.tx() as conn:
-        _check_times({**rules.lock(conn, id_), **values})
+        _check({**rules.lock(conn, id_), **values})
         row = change(conn, events, id_, values, "Event")
         rules.fill_seats(conn, row)
         record(conn, who, "Edited event", row["title"])
@@ -109,7 +111,30 @@ def export_registrations(request: Request, who: Lead, id_: int):
         event = get(conn, events, id_, "Event")
         data = rows(conn, select(registrations).where(registrations.c.event_id == id_).order_by(registrations.c.id))
         record(conn, who, "Exported registrations", event["title"])
-    return csv_response(f"{event['slug']}.csv", ["code", "status", "name", "email", "phone", "reg_no", "department", "checked_in_at", "created_at"], data)
+    for row in data:
+        row["teammates"] = "; ".join(f"{m['name']} ({m['reg_no']})" for m in row["teammates"])
+    columns = ["code", "status", "name", "email", "phone", "reg_no", "department", "team_name", "teammates", "track", "needs_team", "checked_in_at", "created_at"]
+    return csv_response(f"{event['slug']}.csv", columns, data)
+
+
+@router.post("/admin/events/{id_}/match")
+def match_team(request: Request, who: Lead, id_: int, body: MatchIn):
+    """Put people who asked for a team together. Each keeps their own ticket."""
+    with request.app.state.db.tx() as conn:
+        event = rules.lock(conn, id_)
+        waiting = select(registrations).where(
+            registrations.c.event_id == id_, registrations.c.id.in_(body.registrations), registrations.c.needs_team, registrations.c.status != "cancelled",
+        )
+        if len(rows(conn, waiting)) != len(body.registrations):
+            raise HTTPException(409, "Someone in that list has cancelled or already has a team. Reload and try again.")
+        if len(body.registrations) > event["team_max"]:
+            raise HTTPException(422, f"Teams can have at most {event['team_max']} people.")
+        names = rows(conn, select(registrations.c.team_name).where(registrations.c.event_id == id_))
+        if body.team_name.casefold() in {n["team_name"].casefold() for n in names}:
+            raise HTTPException(409, "Another team already has that name.")
+        conn.execute(update(registrations).where(registrations.c.id.in_(body.registrations)).values(team_name=body.team_name, needs_team=False))
+        record(conn, who, "Matched a team", f"{body.team_name}, {event['title']}")
+    return {"ok": True}
 
 
 @router.patch("/admin/registrations/{id_}")
@@ -139,7 +164,7 @@ def check_in(request: Request, who: Lead, body: CheckIn):
             raise HTTPException(409, f"{row['name']} already checked in at {row['checked_in_at'].astimezone(rules.PKT):%H:%M}.")
         row = change(conn, registrations, row["id"], {"checked_in_at": now()})
         record(conn, who, "Checked in", f"{row['name']}, {event['title']}")
-        return {"name": row["name"], "event": event["title"], "department": row["department"], "id": row["id"]}
+        return {"name": row["name"], "event": event["title"], "department": row["department"], "team": row["team_name"], "people": 1 + len(row["teammates"]), "id": row["id"]}
 
 
 @router.delete("/admin/registrations/{id_}/checkin", status_code=204)

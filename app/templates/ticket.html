@@ -9,7 +9,8 @@
         <div><dt>When</dt><dd>{{ e.when }}</dd></div>
         {% if e.venue %}<div><dt>Where</dt><dd>{{ e.venue }}</dd></div>{% endif %}
         <div><dt>Name</dt><dd>{{ t.name }}</dd></div>
-        {% block ticket_rows %}{% endblock %}
+        {% if t.team_name %}<div><dt>Team</dt><dd>{{ t.team_name }}: {{ crew|join(', ') }}</dd></div>{% elif t.needs_team %}<div><dt>Team</dt><dd>We're finding you one. It will show up here.</dd></div>{% endif %}
+        {% if t.track %}<div><dt>Track</dt><dd>{{ t.track }}</dd></div>{% endif %}
       </dl>
     </div>
     <div class="ticket-stub">

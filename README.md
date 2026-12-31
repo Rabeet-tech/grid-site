@@ -75,6 +75,7 @@ The first account is made with `POST /api/auth/setup` (`{token, name, email, pas
 | `POST /api/admin/log`, `PATCH/DELETE .../log/{id}` | manage milestones (`kind`: Hackathon, Project, Research, Event) |
 | `GET/POST /api/admin/events`, `PATCH/DELETE .../events/{id}`, `PUT .../events/{id}/photo` | manage events |
 | `GET /api/admin/events/{id}/registrations[.csv]`, `PATCH /api/admin/registrations/{id}` | who is coming |
+| `POST /api/admin/events/{id}/match` | `{team_name, registrations: [id, ...]}`: form a team from people who asked for one |
 | `POST /api/admin/checkin` | `{code}`: a ticket code or the link inside its QR code |
 | `GET/PATCH /api/admin/settings` | `applications_open`, `applications_label`, `handle`, `contact_email`, `departments` |
 

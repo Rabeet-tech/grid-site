@@ -98,11 +98,42 @@ def register(conn: Connection, event_id: int, person: Row) -> Row:
     before = one(conn, select(registrations).where(registrations.c.event_id == event_id, registrations.c.email == person["email"]))
     if before and before["status"] != "cancelled":
         raise HTTPException(409, "This email is already registered. Use the ticket link you were given.")
+    person = _check_team(conn, event, person)
     values = {**person, "event_id": event_id, "code": codes.ticket(), "status": "waitlisted" if state["entry"] == "waitlist" else "confirmed", "created_at": now()}
     if before:
         # Someone who cancelled goes to the back of the line, not back to their old place.
         conn.execute(registrations.delete().where(registrations.c.id == before["id"]))
     return add(conn, registrations, values)
+
+
+def _check_team(conn: Connection, event: Row, person: Row) -> Row:
+    """Team rules for team events; for everything else, drop any team details."""
+    person = {**person, "teammates": list(person.get("teammates") or [])}
+    if event["team_max"] == 1:
+        return {**person, "team_name": "", "teammates": [], "track": "", "needs_team": False}
+    if event["tracks"] and person.get("track") not in {t["name"] for t in event["tracks"]}:
+        raise HTTPException(422, "Pick a track from the list.")
+    if person.get("needs_team"):
+        person.update(team_name="", teammates=[])
+    else:
+        size = 1 + len(person["teammates"])
+        if not event["team_min"] <= size <= event["team_max"]:
+            sizes = str(event["team_min"]) if event["team_min"] == event["team_max"] else f"{event['team_min']} to {event['team_max']}"
+            raise HTTPException(422, f"Teams need {sizes} people including you. You entered {size}.")
+        if len(person.get("team_name", "")) < 2:
+            raise HTTPException(422, "Give your team a name.")
+    ids = [person["reg_no"].upper(), *(m["reg_no"].upper() for m in person["teammates"])]
+    if len(set(ids)) < len(ids):
+        raise HTTPException(422, "Each person needs their own CMS ID.")
+    others = rows(conn, select(registrations).where(
+        registrations.c.event_id == event["id"], registrations.c.status != "cancelled", registrations.c.email != person["email"],
+    ))
+    taken = {r["reg_no"].upper() for r in others} | {m["reg_no"].upper() for r in others for m in r["teammates"]}
+    if clash := taken.intersection(ids):
+        raise HTTPException(409, f"CMS ID {min(clash)} is already registered for this event.")
+    if person.get("team_name") and person["team_name"].casefold() in {r["team_name"].casefold() for r in others}:
+        raise HTTPException(409, "Another team already has that name.")
+    return person
 
 
 def fill_seats(conn: Connection, event: Row) -> int:

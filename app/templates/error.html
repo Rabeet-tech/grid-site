@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block main %}
+{% if code == 404 %}{% set word = "404" %}{% include "life.html" %}{% endif %}
 <div class="wrap">
   <header class="page-top" style="padding-bottom:96px">
     <p class="code">Error {{ code }}</p>
@@ -9,3 +10,4 @@
   </header>
 </div>
 {% endblock %}
+{% block scripts %}{% if code == 404 %}<script src="/assets/life.js?v={{ release }}" defer></script>{% endif %}{% endblock %}

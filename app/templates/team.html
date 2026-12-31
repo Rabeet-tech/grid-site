@@ -10,9 +10,10 @@
       {% for key, t in TEAMS.items() %}<button type="button" value="{{ key }}" aria-pressed="false">{{ t.short }}</button>{% endfor %}
     </div>
   </div>
+  <h2 class="vh">Members</h2>
   <ul class="people">{% for m in members %}{{ ui.person(m) }}{% endfor %}</ul>
   {% else %}
-  <div class="empty"><h3>The roster isn't posted yet</h3><p>Members show up here once the leads add them. Your name could be one of the first.</p><a class="btn go" href="/join">Join G.R.I.D</a></div>
+  <div class="empty"><h2 class="h3">The roster isn't posted yet</h2><p>Members show up here once the leads add them. Your name could be one of the first.</p><a class="btn go" href="/join">Join G.R.I.D</a></div>
   {% endif %}
 </div>
 {{ ui.join_block(site) }}

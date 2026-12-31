@@ -1,18 +1,7 @@
 {% extends "base.html" %}
 {% import "parts.html" as ui with context %}
 {% block main %}
-<section class="life" aria-label="Conway's Game of Life, starting from the G.R.I.D logo">
-  <canvas id="life" role="img" aria-label="The G.R.I.D logo drawn in cells on graph paper. Press Run to bring it to life."></canvas>
-  <div class="life-bar">
-    <div class="wrap">
-      <button type="button" id="life-run">Run</button>
-      <button type="button" id="life-step">Step</button>
-      <button type="button" id="life-glider"><span>Add a </span>glider</button>
-      <button type="button" id="life-reset">Reset</button>
-      <p><span>Conway's Game of Life. Draw on the grid.</span> <output class="code" id="life-count"></output></p>
-    </div>
-  </div>
-</section>
+{% include "life.html" %}
 
 {% if news %}
 <aside class="strip" aria-label="Announcement"><div class="wrap"><b>{{ news[0].title }}</b>{% if news[0].link_url %}<a href="{{ news[0].link_url }}">{{ news[0].link_label or 'Read more' }}</a>{% endif %}<a href="/news">All announcements</a></div></aside>

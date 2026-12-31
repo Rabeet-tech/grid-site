@@ -87,6 +87,8 @@ h3 { font-size: clamp(25px, 2.6vw, 32px); line-height: 1; }
   }
 }
 .skip { position: absolute; left: -999px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.h3 { font-size: clamp(25px, 2.6vw, 32px); line-height: 1; }
 .skip:focus { left: 12px; top: 12px; z-index: 50; background: var(--orange); color: var(--on-orange); padding: 12px 18px; }
 .section { padding-block: calc(var(--u) * 4) 0; }
 .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; margin-bottom: var(--u); }
@@ -221,7 +223,7 @@ h3 { font-size: clamp(25px, 2.6vw, 32px); line-height: 1; }
 .form-note.good { color: var(--good); }
 
 .empty { border: 1px dashed var(--ink); background: var(--sheet); padding: calc(var(--u) * 1.5); }
-.empty h3 + p { margin-top: 10px; }
+.empty h2 + p { margin-top: 10px; }
 .empty .btn { margin-top: 18px; }
 .split { display: grid; grid-template-columns: 1fr 2fr; gap: calc(var(--u) * 2); align-items: start; }
 
@@ -243,7 +245,7 @@ h3 { font-size: clamp(25px, 2.6vw, 32px); line-height: 1; }
 .track .here { background: var(--orange); color: var(--on-orange); }
 .prose { max-width: 780px; }
 .prose > * + * { margin-top: 12px; }
-.prose > h3:not(:first-child) { margin-top: 32px; }
+.prose > h3:not(:first-child), .prose > .h3:not(:first-child) { margin-top: 32px; }
 .prose ul { list-style: square; padding-left: 22px; }
 .prose ol { list-style: decimal; padding-left: 22px; }
 
@@ -360,6 +362,16 @@ h3 { font-size: clamp(25px, 2.6vw, 32px); line-height: 1; }
 .faq summary:hover { background: var(--tint); }
 .faq .prose { padding: 0 var(--u) 20px; }
 
+/* ---------- quick menu ---------- */
+#menu { width: min(600px, 100% - 32px); margin-top: 14vh; padding: 0; border: 2px solid var(--ink); background: var(--sheet); color: var(--ink); }
+#menu::backdrop { background: rgb(10 25 60 / .6); }
+#menu input { width: 100%; border: 0; border-bottom: 1px solid var(--ink); background: none; padding: 16px 20px; font: 800 32px/1.1 var(--display); text-transform: uppercase; }
+#menu input:focus { outline: 0; }
+#menu li { display: flex; justify-content: space-between; gap: 16px; padding: 11px 20px; font-weight: 500; cursor: pointer; }
+#menu li span { font-weight: 400; font-size: 14px; }
+#menu [aria-selected="true"] { background: var(--orange); color: var(--on-orange); }
+#menu .none { color: var(--soft); cursor: default; }
+
 /* ---------- title block: the bottom corner of every engineering drawing ---------- */
 .foot { margin-top: calc(var(--u) * 4); background: var(--sheet); border-top: 1px solid var(--ink); }
 .foot .wrap { padding-block: calc(var(--u) * 2); display: grid; grid-template-columns: 1fr minmax(0, 27.500rem); gap: calc(var(--u) * 2); align-items: end; }
@@ -401,11 +413,12 @@ h3 { font-size: clamp(25px, 2.6vw, 32px); line-height: 1; }
   .logo { height: 27px; }
   .brand { padding-right: 8px; }
   .tool { min-width: 44px; padding: 0 10px; }
+  .find { display: none; }
   .life canvas { height: calc(var(--u) * 10); }
   .life-bar .wrap { width: 100%; }
   .life-bar button { flex: 1; padding: 0 8px; min-width: 0 !important; }
-  .life-bar p { width: 100%; padding: 8px 16px; border-top: 1px solid var(--solid-soft); justify-content: space-between; gap: 12px; }
-  .life-bar .code { min-width: 0; white-space: nowrap; }
+  .life-bar p { width: 100%; padding: 8px 16px; border-top: 1px solid var(--solid-soft); justify-content: space-between; flex-wrap: wrap; gap: 0 12px; }
+  .life-bar .code { min-width: 0; overflow-wrap: anywhere; text-align: left; }
   .life-bar button span { display: none; }
   .people.few > :nth-child(5) { display: none; }
   .claim > * { padding: var(--u) 0; }

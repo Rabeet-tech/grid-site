@@ -1,0 +1,13 @@
+{% set word = word or 'logo' %}
+<section class="life" aria-label="Conway's Game of Life, starting from {{ 'the G.R.I.D logo' if word == 'logo' else 'the number 404' }}">
+  <canvas id="life" data-word="{{ word }}" role="img" aria-label="{{ 'The G.R.I.D logo' if word == 'logo' else 'The number 404' }} drawn in cells on graph paper. Press Run to bring it to life."></canvas>
+  <div class="life-bar">
+    <div class="wrap">
+      <button type="button" id="life-run">Run</button>
+      <button type="button" id="life-step">Step</button>
+      <button type="button" id="life-glider"><span>Add a </span>glider</button>
+      <button type="button" id="life-reset">Reset</button>
+      <p><span>Conway's Game of Life. Draw on the grid.</span> <output class="code" id="life-count"></output></p>
+    </div>
+  </div>
+</section>

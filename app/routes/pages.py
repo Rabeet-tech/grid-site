@@ -1,8 +1,10 @@
 """The public website."""
 
+from html import escape
 from typing import get_args
 
 from fastapi import APIRouter, Request, Response
+from fastapi.responses import PlainTextResponse
 from sqlalchemy import select
 
 from .. import events as rules
@@ -10,7 +12,7 @@ from .. import site
 from ..db import rows
 from ..schemas import MessageIn, Year
 from ..tables import registrations
-from ..web import base_url, render, render_admin
+from ..web import NAV, base_url, render, render_admin
 from .content import list_announcements, list_faqs, list_projects
 from .public import list_log, list_members
 
@@ -55,6 +57,21 @@ def contact(request: Request):
     with request.app.state.db.tx() as conn:
         topics = get_args(MessageIn.model_fields["topic"].annotation)
         return render(request, "contact.html", "Contact", "Questions about G.R.I.D, answered, and a way to reach us.", site=site.load(conn), faqs=list_faqs(conn), topics=topics)
+
+
+@router.get("/robots.txt")
+def robots(request: Request):
+    return PlainTextResponse(f"User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /ticket/\nSitemap: {base_url(request)}/sitemap.xml\n", headers={"cache-control": "public, max-age=3600"})
+
+
+@router.get("/sitemap.xml")
+def sitemap(request: Request):
+    base = base_url(request)
+    with request.app.state.db.tx() as conn:
+        paths = ["/", *(href for href, _ in NAV), "/join", "/news", "/contact", "/privacy", *(f"/events/{e['slug']}" for e in rules.listing(conn))]
+    urls = "".join(f"<url><loc>{escape(base + p)}</loc></url>" for p in paths)
+    body = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
+    return Response(body, media_type="application/xml", headers={"cache-control": "public, max-age=3600"})
 
 
 @router.get("/admin")

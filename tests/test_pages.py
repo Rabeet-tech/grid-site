@@ -25,7 +25,7 @@ def test_no_inline_scripts_or_styles_that_the_policy_would_block(client):
     assert "script-src 'self';" in policy and "'unsafe-eval'" not in policy
     for template in (ROOT / "app" / "templates").glob("*.html"):
         html = template.read_text(encoding="utf-8")
-        assert not re.search(r"<script(?![^>]*\bsrc=)", html), template.name
+        assert not re.search(r"<script(?![^>]*(\bsrc=|application/ld\+json))", html), template.name
         assert not re.search(r"\son[a-z]+=", html), template.name
         assert "<style" not in html, template.name
 
@@ -58,3 +58,25 @@ def test_a_deploy_without_a_database_shows_a_page(monkeypatch):
 
     r = TestClient(create_app()).get("/")
     assert r.status_code == 503 and "Almost ready" in r.text
+
+
+def test_search_engines_get_public_pages_only(client):
+    from .test_events import make
+
+    make(client, title="Open Night")
+    make(client, title="Secret Draft", published=False)
+    text = client.get("/sitemap.xml").text
+    assert "http://testserver/events/open-night" in text and "secret-draft" not in text and "/admin" not in text
+    assert "Disallow: /admin" in client.get("/robots.txt").text
+
+
+def test_event_data_for_search_engines_cannot_break_out(client):
+    from .test_events import make
+
+    e = make(client, title="</script><script>alert(1)</script>")
+    assert "<script>alert(1)" not in client.get(f"/events/{e['slug']}").text
+
+
+def test_share_images_exist(client):
+    for name in ("/share.png", "/touch-icon.png"):
+        assert client.get(name).content.startswith(b"\x89PNG")

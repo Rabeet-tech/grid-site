@@ -54,7 +54,7 @@ def create_app() -> FastAPI:
     config = config_module.load()
     app = FastAPI(
         title="G.R.I.D",
-        docs_url="/docs" if config.docs else None,
+        docs_url=None,
         redoc_url=None,
         openapi_url="/openapi.json" if config.docs else None,
     )
@@ -104,9 +104,8 @@ def create_app() -> FastAPI:
     if not config.on_vercel:
         app.mount("/assets", StaticFiles(directory=ROOT / "public" / "assets"), name="assets")
 
-        @app.get("/favicon.svg", include_in_schema=False)
-        def favicon():
-            return FileResponse(ROOT / "public" / "favicon.svg")
+        for name in ("favicon.svg", "share.png", "touch-icon.png"):
+            app.add_api_route(f"/{name}", lambda name=name: FileResponse(ROOT / "public" / name), include_in_schema=False)
 
     @app.get("/photos/{name}", include_in_schema=False)
     def photo(name: str):

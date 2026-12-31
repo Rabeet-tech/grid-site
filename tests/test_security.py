@@ -159,8 +159,11 @@ def test_weak_passwords_are_refused(client):
 
 
 def test_floods_are_slowed(client):
-    codes = {client.get("/api/health").status_code for _ in range(310)}
+    codes = {client.get("/api/health").status_code for _ in range(610)}
     assert codes == {200, 429}
+    page = client.get("/team")
+    assert page.status_code == 429 and "<h1>Too many requests</h1>" in page.text
+    assert client.get("/assets/site.css").status_code == 200
 
 
 def test_setup_creates_the_tables_on_an_empty_postgres(app, client):

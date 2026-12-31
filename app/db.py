@@ -22,7 +22,7 @@ class Database:
             return
         self.is_sqlite = config.database_url.startswith("sqlite")
         if self.is_sqlite:
-            self.engine = create_engine(config.database_url, connect_args={"timeout": 10})
+            self.engine = create_engine(config.database_url, connect_args={"timeout": 10}, hide_parameters=True)
             event.listen(self.engine, "connect", _sqlite_pragmas)
             metadata.create_all(self.engine)
             self._add_missing_columns()
@@ -36,6 +36,7 @@ class Database:
                 pool_timeout=8,
                 pool_recycle=240,
                 pool_pre_ping=True,
+                hide_parameters=True,  # keep names and emails out of the logs
                 connect_args={"prepare_threshold": None, "connect_timeout": 8},
             )
 

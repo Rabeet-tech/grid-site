@@ -15,8 +15,11 @@
 <meta property="og:url" content="{{ url }}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="G.R.I.D">
+<meta property="og:image" content="{% block image %}{{ base }}/share.png{% endblock %}">
+<meta name="twitter:card" content="summary_large_image">
 {% endif %}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/touch-icon.png">
 <script src="/assets/theme.js?v={{ release }}"></script>
 <link rel="preload" href="/assets/fonts/big-shoulders.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v={{ release }}">
@@ -34,7 +37,7 @@
       {% endfor %}
     </nav>
     <div class="tools">
-      {% block tools %}{% endblock %}
+      <button class="tool find" id="find" type="button" aria-label="Search and quick menu" title="Quick menu (Ctrl K)"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2h11v11H2zM13 13l5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
       <button class="tool" id="theme" type="button" aria-label="Switch theme"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M1.500 1.500h17v17h-17z" fill="none" stroke="currentColor" stroke-width="1.500"/><path d="M10 1.500h8.500v17H10z" fill="currentColor"/></svg></button>
     </div>
     <details class="menu">
@@ -77,6 +80,10 @@
     </dl>
   </div>
 </footer>
+<dialog id="menu" aria-label="Quick menu">
+  <input id="menu-q" type="text" role="combobox" aria-expanded="true" aria-controls="menu-list" aria-label="Go to a page or event" placeholder="Where to?" autocomplete="off" spellcheck="false">
+  <ul id="menu-list" role="listbox"></ul>
+</dialog>
 <script src="/assets/site.js?v={{ release }}" defer></script>
 {% block scripts %}{% endblock %}
 </body>

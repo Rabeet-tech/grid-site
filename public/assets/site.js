@@ -158,3 +158,68 @@ GRID.pattern = function (text) {
   }
   tick(); setInterval(tick, 1000);
 })();
+
+// Quick menu: Ctrl K, Cmd K or "/" anywhere.
+(function () {
+  "use strict";
+  var box = document.getElementById("menu"), button = document.getElementById("find");
+  if (!box || !box.showModal) { if (button) button.hidden = true; return; }
+  var input = document.getElementById("menu-q"), list = document.getElementById("menu-list"), items = null, shown = [], at = 0;
+
+  function load() {
+    if (items) return;
+    items = [{ name: "Home", go: "/" }];
+    document.querySelectorAll(".foot nav a").forEach(function (a) { items.push({ name: a.textContent, go: a.getAttribute("href") }); });
+    items.push({ name: "Switch between graph paper and blueprint", kind: "Theme", run: GRID.switchTheme });
+    items.push({ name: "Add all events to your calendar", kind: "Calendar", go: "/calendar.ics" });
+    items.push({ name: "Admin area", kind: "Leads only", go: "/admin" });
+    GRID.api("GET", "/events").then(function (r) {
+      if (!r.ok) return;
+      r.data.forEach(function (e) { items.push({ name: e.title, kind: e.phase === "past" ? "Past " + e.kind.toLowerCase() : e.kind, go: "/events/" + e.slug }); });
+      if (box.open) paint();
+    });
+  }
+  // Every letter has to appear in order; matches at the start of a word rank first.
+  function score(text, q) {
+    text = text.toLowerCase();
+    if (text.indexOf(q) >= 0) return text.indexOf(q) === 0 || text.indexOf(" " + q) >= 0 ? 0 : 1;
+    var i = 0;
+    for (var n = 0; n < text.length && i < q.length; n++) if (text[n] === q[i]) i++;
+    return i === q.length ? 2 : -1;
+  }
+  function paint() {
+    var q = input.value.trim().toLowerCase();
+    shown = items.map(function (it, n) { return { it: it, s: q ? score(it.name + " " + (it.kind || ""), q) : 0, n: n }; }).filter(function (x) { return x.s >= 0; })
+      .sort(function (a, b) { return a.s - b.s || a.n - b.n; }).slice(0, 9).map(function (x) { return x.it; });
+    at = Math.min(at, Math.max(0, shown.length - 1));
+    list.textContent = "";
+    shown.forEach(function (it, n) {
+      var li = document.createElement("li"), kind = document.createElement("span");
+      li.id = "menu-" + n; li.setAttribute("role", "option"); li.setAttribute("aria-selected", String(n === at));
+      li.textContent = it.name; kind.textContent = it.kind || ""; li.appendChild(kind);
+      li.addEventListener("click", function () { pick(it); });
+      li.addEventListener("pointermove", function () { if (at !== n) { at = n; mark(); } });
+      list.appendChild(li);
+    });
+    if (!shown.length) { var none = document.createElement("li"); none.className = "none"; none.textContent = "Nothing matches that."; list.appendChild(none); }
+    mark();
+  }
+  function mark() {
+    Array.prototype.forEach.call(list.children, function (li, n) { if (li.id) li.setAttribute("aria-selected", String(n === at)); });
+    if (shown.length) input.setAttribute("aria-activedescendant", "menu-" + at); else input.removeAttribute("aria-activedescendant");
+  }
+  function pick(it) { box.close(); if (it.run) it.run(); else location.href = it.go; }
+  function open() { load(); input.value = ""; at = 0; paint(); box.showModal(); input.focus(); }
+
+  button.addEventListener("click", open);
+  document.addEventListener("keydown", function (e) {
+    var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+    if ((e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey)) { e.preventDefault(); box.open ? box.close() : open(); }
+  });
+  input.addEventListener("input", function () { at = 0; paint(); });
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (shown.length) at = (at + (e.key === "ArrowDown" ? 1 : shown.length - 1)) % shown.length; mark(); }
+    if (e.key === "Enter" && shown[at]) { e.preventDefault(); pick(shown[at]); }
+  });
+  box.addEventListener("click", function (e) { if (e.target === box) box.close(); });
+})();

@@ -1,101 +1,96 @@
 # G.R.I.D site
 
-The website and admin backend of G.R.I.D, the student tech society at NUST PNEC. FastAPI renders the pages and the API; the database and photos live in Supabase; Vercel runs it.
+The website and admin dashboard of G.R.I.D, the student tech society at NUST PNEC.
 
-The design is one idea: the site is a sheet of graph paper, and its dark theme is the blueprint of the same drawing. Colours, type and the 24 px square are set at the top of `public/assets/site.css`.
+FastAPI renders the pages and the API. Supabase holds the database and photos. Vercel runs it. There is no build step.
 
-- `app/templates` pages, `public/assets` styles and scripts (no build step)
-- `app/routes` the API and page routes, `app/tables.py` the database tables
-- `supabase/migrations` the same tables as SQL
+## What it does
 
-## Run it
+**For students**
 
-```bash
-python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements-dev.txt
-export ADMIN_TOKEN=$(python -m app.cli token)      # keep this value, it unlocks the admin API
-uvicorn index:app --reload                         # http://127.0.0.1:8000
-python -m pytest                                   # tests
-python -m app.cli demo                             # optional: made-up sample content to look at
-```
+- A front page where the logo is made of cells and runs Conway's Game of Life
+- A join form with a reference code, a status page, and a way to delete your own application
+- Events with countdowns, places, a waitlist that moves up on its own, and calendar files
+- Hackathons with tracks, prizes, rules, winners, team registration and team matching
+- A ticket with a QR code for every registration
+- Projects, announcements, members, a log of finished work, FAQ and a contact form
+- Two themes: graph paper and its blueprint. Press `Ctrl K` anywhere for the quick menu
 
-With no `DATABASE_URL`, data goes into a local SQLite file (`data/grid-dev.db`).
-
-## Connect Supabase
-
-1. Supabase > Connect > **Transaction pooler**, copy the string (port 6543) into `DATABASE_URL`.
-2. Create the tables: `python -m app.cli migrate`. It applies every file in `supabase/migrations` once.
-3. For photo uploads, also set `SUPABASE_URL` and `SUPABASE_SECRET_KEY`.
-
-Every table has row level security on and no policies, so Supabase's public API key can't read student data. Only this server can.
-
-## Load your real content
-
-Copy `seed.example.json`, fill it in, then:
-
-```bash
-python -m app.cli seed my-seed.json            # add
-python -m app.cli seed my-seed.json --replace  # wipe members + log first
-```
-
-Photos: `curl -X PUT -H "Authorization: Bearer $ADMIN_TOKEN" --data-binary @sara.jpg http://127.0.0.1:8000/api/admin/members/1/photo` (JPEG/PNG/WebP, max 2 MB, square works best).
-
-## Endpoints
-
-Public
-
-| | |
-|---|---|
-| `GET /api/site` | applications open/closed, join-section label, handle, contact email, department list |
-| `GET /api/members?team=rnd\|software\|comms` | members, ordered by `sort` then id |
-| `GET /api/log` | milestones, newest first |
-| `POST /api/applications` | the join form (`ApplicationIn` in `app/schemas.py`). Returns a reference code. 409 already applied, 403 closed, 422 invalid, 429 too many |
-| `POST /api/applications/status`, `.../withdraw` | `{reference, email}`: check on an application, or delete it |
-| `GET /api/events` | published events with places left and whether they are upcoming, live or past |
-| `POST /api/events/{slug}/register` | returns a ticket code; `/ticket/{code}` is the ticket. Full events put people on a waitlist that moves up on its own |
-| `POST /api/tickets/{code}/cancel` | gives the place to the next person waiting |
-| `GET /api/projects`, `/api/announcements`, `/api/faqs` | published content |
-| `POST /api/contact` | the contact form, delivered to the admin inbox |
-| `GET /calendar.ics` | all events, for calendar apps to subscribe to |
-
-Admin. Leads sign in with an account; scripts can send `Authorization: Bearer <ADMIN_TOKEN>`, which acts as president.
+**For the society's leads, at `/admin`**
 
 | Role | Can do |
 |---|---|
 | Editor | events, projects, announcements, FAQ, members and the log |
 | Lead | everything an editor can, plus applications, registrations, door check-in and the inbox |
-| President | everything, plus settings, accounts, the activity record and deleting applications |
+| President | everything, plus settings, admin accounts, the activity record and deleting applications |
 
-The first account is made with `POST /api/auth/setup` (`{token, name, email, password}`, where `token` is `ADMIN_TOKEN`). It also creates the tables on an empty Supabase database. Calling it again with an existing admin's email resets that password, so keep `ADMIN_TOKEN` private.
+## Put it online
 
-| | |
-|---|---|
-| `GET /api/admin/applications[?status=]`, `GET .../applications.csv` | review / export (CSV is formula-injection safe) |
-| `PATCH /api/admin/applications/{id}` | `{status: new\|interview\|accepted\|waitlist\|rejected, notes}` |
-| `DELETE /api/admin/applications/{id}` | remove an applicant's data |
-| `GET/POST /api/admin/members`, `PATCH/DELETE .../members/{id}`, `PUT .../members/{id}/photo` | manage members |
-| `POST /api/admin/log`, `PATCH/DELETE .../log/{id}` | manage milestones (`kind`: Hackathon, Project, Research, Event) |
-| `GET/POST /api/admin/events`, `PATCH/DELETE .../events/{id}`, `PUT .../events/{id}/photo` | manage events |
-| `GET /api/admin/events/{id}/registrations[.csv]`, `PATCH /api/admin/registrations/{id}` | who is coming |
-| `POST /api/admin/events/{id}/match` | `{team_name, registrations: [id, ...]}`: form a team from people who asked for one |
-| `POST /api/admin/checkin` | `{code}`: a ticket code or the link inside its QR code |
-| `GET/POST /api/admin/projects`, `announcements`, `faqs`, and `PATCH/DELETE .../{id}` | manage content |
-| `GET /api/admin/messages`, `PATCH/DELETE .../{id}` | the inbox |
-| `GET/PATCH /api/admin/settings` | `applications_open`, `applications_label`, `handle`, `contact_email`, `departments` |
+You need a free Supabase project and a free Vercel account. Use the Mumbai region for both, because it's the closest to Karachi.
 
-Example: close applications and set the join-section text
+1. **Supabase.** Create a project in *South Asia (Mumbai)*. Click **Connect** and copy the **Transaction pooler** string (port 6543), with your database password filled in.
+2. **Vercel.** Import this repository. Before you deploy, add these under Environment Variables:
+
+   | Name | Value |
+   |---|---|
+   | `DATABASE_URL` | the Supabase string from step 1 |
+   | `ADMIN_TOKEN` | 32 or more random characters. `python -m app.cli token` makes one |
+   | `SUPABASE_URL` | Supabase > Settings > API, the project URL |
+   | `SUPABASE_SECRET_KEY` | Supabase > Settings > API keys, a secret key |
+   | `SITE_URL` | your final address, like `https://grid.example.com` (optional) |
+
+3. **Set up.** Open `https://your-site/admin`, enter the `ADMIN_TOKEN`, and pick the president's name, email and password. This creates the tables and the photo bucket too.
+4. Fill in **Settings** and **Members**, then add your first event.
+
+Keep `ADMIN_TOKEN` and `SUPABASE_SECRET_KEY` private. Anyone with the first one can reset any admin's password.
+
+**After an update that adds a file to `supabase/migrations`,** run `python -m app.cli migrate` with the same `DATABASE_URL`. It only applies what's new.
+
+## Run it on your computer
 
 ```bash
-curl -X PATCH http://127.0.0.1:8000/api/admin/settings \
-  -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
-  -d '{"applications_label": "Applications close 30 Nov"}'
+python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+export ADMIN_TOKEN=$(python -m app.cli token)      # PowerShell: $env:ADMIN_TOKEN = python -m app.cli token
+echo $ADMIN_TOKEN                                  # you need it once, at /admin
+python -m app.cli demo                             # optional: made-up sample content
+uvicorn index:app --reload                         # http://127.0.0.1:8000
 ```
 
-## Deploying to Vercel
+With no `DATABASE_URL`, everything goes into a local SQLite file, `data/grid-dev.db`. Delete the file to start over.
 
-1. Import the repo on Vercel. It finds the app in `index.py`; there is nothing to configure.
-2. Add `ADMIN_TOKEN`, `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_SECRET_KEY` under Environment Variables.
-3. Run `python -m app.cli migrate` once from your machine with the same `DATABASE_URL`.
+`python -m app.cli seed my-seed.json` loads real settings, members and log entries in one go. Copy `seed.example.json` to start.
 
-`vercel.json` runs the server in Mumbai (`bom1`). Create the Supabase project in the same region so queries stay fast.
-Rate limits are stored in the database, so they hold across all Vercel instances.
+## Tests
+
+```bash
+python -m pytest
+TEST_DATABASE_URL=postgresql://localhost/an_empty_database python -m pytest   # same tests on Postgres
+```
+
+The second line wipes that database's `public` schema before every test, so never point it at a real one. GitHub runs both on every push.
+
+## How it's protected
+
+- **Student data is closed by default.** Every table has row level security on and no policies, so Supabase's public API key reads nothing. Only this server can.
+- **Rate limits live in the database**, so they hold across all Vercel instances. They're counted per network and per email. The network limits are generous, because a whole campus can share one address.
+- **Admin accounts** use scrypt password hashes and server-side sessions in `HttpOnly`, `SameSite=Strict` cookies. Sessions end when a password, role or account changes. Changes need a CSRF token and are refused from other websites.
+- **Sign-in locks** for 15 minutes after repeated wrong passwords.
+- **Pages** have a strict content security policy with no inline scripts and no third-party scripts, fonts or trackers. Text from admins is Markdown with HTML switched off.
+- **Uploads** are checked by their contents, capped at 2 MB, and resized in the browser first, which removes location data.
+- **CSV exports** can't carry spreadsheet formulas. IP addresses are only stored as keyed hashes.
+- **Every admin change** is recorded with who made it, in the same transaction as the change.
+
+## Where things are
+
+| Path | What's there |
+|---|---|
+| `index.py` | what Vercel loads |
+| `app/routes/` | pages and API, one file per area |
+| `app/events.py` | seats, waitlists, teams and calendar files |
+| `app/auth.py`, `app/limits.py`, `app/middleware.py` | accounts, rate limits, request checks |
+| `app/tables.py`, `supabase/migrations/` | the tables, in code and as SQL. Change both together; a test compares them |
+| `app/templates/`, `public/assets/` | pages, styles and scripts |
+| `public/assets/site.css` | colours, type and spacing, at the top |
+
+Set `GRID_DOCS=1` to list the whole API at `/openapi.json`.

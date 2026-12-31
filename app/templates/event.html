@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% import "parts.html" as ui with context %}
-{% block head %}{% if e.photo %}<meta property="og:image" content="{{ e.photo if e.photo.startswith('https://') else base ~ '/' ~ e.photo }}">{% endif %}{% endblock %}
+{% block image %}{% if e.photo %}{{ e.photo if e.photo.startswith('https://') else base ~ '/' ~ e.photo }}{% else %}{{ base }}/share.png{% endif %}{% endblock %}
+{% block head %}<script type="application/ld+json">{{ {'@context': 'https://schema.org', '@type': 'Event', 'name': e.title, 'description': e.summary, 'startDate': e.start.isoformat(), 'endDate': e.end.isoformat(), 'url': url, 'location': {'@type': 'Place', 'name': e.venue or 'NUST PNEC', 'address': 'NUST PNEC, Karachi, Pakistan'}, 'organizer': {'@type': 'Organization', 'name': 'G.R.I.D', 'url': base}}|tojson }}</script>{% endblock %}
 {% block main %}
 <article class="wrap">
   <header class="page-top">
@@ -14,7 +15,7 @@
       {% if e.recap %}<section class="sheet pad prose"><h2>What happened</h2>{{ e.recap|markdown }}</section>{% endif %}
       {% if e.winners %}<section class="sheet"><h2 class="pad" style="padding-bottom:0">Winners</h2>{{ ui.winners(e.winners) }}</section>{% endif %}
       {% if e.phase == 'live' and e.kind == 'Hackathon' %}{{ ui.hours(e) }}{% endif %}
-      {% if e.body %}<section class="sheet pad prose">{{ e.body|markdown }}</section>{% endif %}
+      {% if e.body %}<section class="sheet pad prose"><h2 class="vh">About this event</h2>{{ e.body|markdown }}</section>{% endif %}
       {% if e.agenda %}
       <section class="sheet"><h2 class="pad" style="padding-bottom:0">Schedule</h2>
         <ol class="agenda">{% for a in e.agenda %}<li><span class="code">{{ a.time }}</span><b>{{ a.title }}</b></li>{% endfor %}</ol>
@@ -64,9 +65,9 @@
         <p class="form-note" role="status"></p>
       </form>
       {% elif e.entry == 'closed' and e.phase != 'past' %}
-      <div class="empty"><h3>Registration has closed</h3><p>Follow along here. New events are posted on the <a href="/events">events page</a>.</p></div>
+      <div class="empty"><h2 class="h3">Registration has closed</h2><p>Follow along here. New events are posted on the <a href="/events">events page</a>.</p></div>
       {% elif e.entry == 'none' and e.phase != 'past' %}
-      <div class="empty"><h3>Just show up</h3><p>You don't need to register for this one.</p></div>
+      <div class="empty"><h2 class="h3">Just show up</h2><p>You don't need to register for this one.</p></div>
       {% endif %}
     </aside>
   </div>

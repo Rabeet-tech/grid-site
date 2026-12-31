@@ -46,7 +46,7 @@
       <p class="row"><button class="btn go" type="button" id="copy">Copy code</button><a class="btn" href="/status">Check status</a></p>
     </section>
     <aside class="sheet pad">
-      <h3>What happens next</h3>
+      <h2 class="h3">What happens next</h2>
       <ol class="steps">
         <li><b>You apply.</b> You get a reference code straight away.</li>
         <li><b>A lead reads it.</b> A person, not a filter.</li>
@@ -57,7 +57,7 @@
     </aside>
   </div>
   {% else %}
-  <div class="empty"><h3>Applications are closed</h3><p>{{ site.applications_label }}. Check back here when they reopen.</p><a class="btn" href="/status">Check an application</a></div>
+  <div class="empty"><h2 class="h3">Applications are closed</h2><p>{{ site.applications_label }}. Check back here when they reopen.</p><a class="btn" href="/status">Check an application</a></div>
   {% endif %}
 </div>
 {% endblock %}

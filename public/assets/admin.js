@@ -193,10 +193,10 @@
       groups: [{ rows: [{ name: "question", label: "Question", required: true, max: 200 }, { name: "answer", label: "Answer", type: "area", required: true }, { name: "sort", label: "Order", type: "number", default: 0, empty: 0, hint: "Lower numbers come first." }] }],
     },
   };
-  const table = (head, wide, rows) => h("div", { class: "scroll" }, h("table", { class: "table" }, h("thead", null, h("tr", null, head.map((t, i) => h("th", { class: wide.includes(i) ? "wide" : null, scope: "col" }, t)))), h("tbody", null, rows)));
+  const table = (head, wide, rows) => h("div", { class: "scroll" }, h("table", { class: "table" }, h("thead", null, h("tr", null, head.map((t, i) => h("th", { class: wide.includes(i) ? "wide" : null, scope: "col" }, t || h("span", { class: "vh" }, "Actions"))))), h("tbody", null, rows)));
   const openRow = (href, cells) => h("tr", { tabindex: 0, onclick: e => { if (!e.target.closest("a,button")) location.hash = href; }, onkeydown: e => { if (e.key === "Enter" && e.target === e.currentTarget) location.hash = href; } }, cells);
   const heading = (title, ...actions) => h("div", { class: "bar" }, h("h1", null, title), h("div", { class: "row" }, actions));
-  const nothing = (title, text, ...more) => h("div", { class: "empty" }, h("h3", null, title), h("p", null, text), ...more);
+  const nothing = (title, text, ...more) => h("div", { class: "empty" }, h("h2", null, title), h("p", null, text), ...more);
 
   async function typeList(key, view) {
     const t = TYPES[key], rows = await call("GET", t.list || "/admin/" + key);
@@ -409,7 +409,7 @@
   async function messages(view) {
     const all = await call("GET", "/admin/messages");
     view.append(heading("Messages"), all.length ? h("div", { class: "form" }, all.map(m => {
-      const card = h("article", { class: "panel" }), draw = () => card.replaceChildren(h("div", { class: "bar", style: "margin:0" }, h("h3", null, m.name), h("span", { class: "tag " + m.status }, m.status === "new" ? "new" : "done")), h("p", { class: "soft" }, `${m.topic}, ${stamp(m.created_at)}`), h("p", { class: "quote" }, m.body),
+      const card = h("article", { class: "panel" }), draw = () => card.replaceChildren(h("div", { class: "bar", style: "margin:0" }, h("h2", null, m.name), h("span", { class: "tag " + m.status }, m.status === "new" ? "new" : "done")), h("p", { class: "soft" }, `${m.topic}, ${stamp(m.created_at)}`), h("p", { class: "quote" }, m.body),
         h("div", { class: "row" }, h("a", { class: "btn small", href: `mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent("Re: " + m.topic + " (G.R.I.D)")}` }, "Reply to " + m.email), h("button", { type: "button", class: "btn small", onclick: attempt(async () => { Object.assign(m, await call("PATCH", "/admin/messages/" + m.id, { status: m.status === "new" ? "done" : "new" })); draw(); badge(); }) }, m.status === "new" ? "Mark as done" : "Mark as new"), sure("Delete", "Sure?", async () => { await call("DELETE", "/admin/messages/" + m.id); card.remove(); badge(); }, "btn small bad")));
       draw(); return card;
     })) : nothing("No messages", "What people send from the contact page lands here."));
@@ -467,7 +467,7 @@
     const [name = "", id, sub] = location.hash.replace(/^#\/?/, "").split("/"), page = PAGES.find(p => p && p[0] === name) || PAGES[0], mine = ++drawn;
     let shell = app.querySelector(".shell");
     if (!shell) {
-      const side = h("div", { class: "side" }, h("a", { href: "#/", "aria-label": "Overview" }, logo()), h("button", { type: "button", class: "side-toggle", onclick: () => side.classList.toggle("open") }, "Menu"),
+      const side = h("aside", { class: "side", "aria-label": "Admin menu" }, h("a", { href: "#/", "aria-label": "Overview" }, logo()), h("button", { type: "button", class: "side-toggle", onclick: () => side.classList.toggle("open") }, "Menu"),
         h("nav", { "aria-label": "Admin" }, PAGES.map((p, i) => (p ? can(p[2]) && !p[4] && h("a", { href: "#/" + p[0], "data-page": p[0] }, p[1]) : (i < 6 || can("president")) && h("hr")))),
         h("div", { class: "me" }, h("p", null, h("b", null, me.name)), h("p", { class: "soft" }, me.role), h("p", { class: "row" }, h("a", { href: "/" }, "View site"), h("a", { href: "#/me" }, "Account")), h("p", { class: "row" }, h("button", { type: "button", class: "link", onclick: GRID.switchTheme }, "Theme"), h("button", { type: "button", class: "link", onclick: attempt(async () => { await call("POST", "/auth/logout"); me = null; gate(); }) }, "Sign out"))));
       shell = h("div", { class: "shell" }, side, h("main", { class: "view", id: "view" })); app.replaceChildren(shell); badge();
@@ -482,7 +482,7 @@
   }
 
   // ---------- setup and sign-in ----------
-  const card = (...kids) => { app.replaceChildren(h("div", { class: "gate" }, h("div", { class: "sheet pad" }, logo(), ...kids))); app.querySelector("input")?.focus(); };
+  const card = (...kids) => { app.replaceChildren(h("main", { class: "gate" }, h("div", { class: "sheet pad" }, logo(), ...kids))); app.querySelector("input")?.focus(); };
   function gateForm(fields, button, send) {
     const note = h("p", { class: "form-note bad", role: "status" }), go = h("button", { class: "btn go" }, button);
     const inputs = fields.map(f => h("input", { name: f.name, type: f.type || "text", autocomplete: f.auto, required: true }));

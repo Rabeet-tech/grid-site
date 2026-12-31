@@ -4,18 +4,22 @@ import time
 from urllib.parse import urlsplit
 
 from starlette.datastructures import Headers, MutableHeaders
-from starlette.responses import JSONResponse
+from starlette.responses import HTMLResponse, JSONResponse, Response
 
 MAX_JSON = 64 * 1024
 UPLOAD_SUFFIXES = ("/photo", "/cover")
 CHANGES = {"POST", "PUT", "PATCH", "DELETE"}
 API_POLICY = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+BUSY = (
+    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Too many requests | G.R.I.D</title>'
+    "<main><h1>Too many requests</h1><p>This network has asked for a lot of pages at once. Try again in a minute.</p></main></html>"
+)
 
 
 class Burst:
     """A cheap in-memory brake on floods, per instance. The real limits are in limits.py."""
 
-    def __init__(self, most: int = 300, window: int = 60):
+    def __init__(self, most: int = 600, window: int = 60):
         self.most, self.window, self.seen, self.start = most, window, {}, 0.0
 
     def over(self, key: str) -> bool:
@@ -46,12 +50,15 @@ class Guard:
         self.config = config
         self.burst = Burst()
 
-    def _refusal(self, scope, headers: Headers) -> JSONResponse | None:
+    def _refusal(self, scope, headers: Headers) -> Response | None:
         client = (scope.get("client") or ("unknown",))[0]
         if self.config.trust_proxy:
             client = headers.get("x-real-ip") or headers.get("x-forwarded-for", client).split(",")[0].strip()
-        if self.burst.over(client):
-            return JSONResponse({"detail": "Too many requests. Try again in a minute."}, 429, {"Retry-After": "60"})
+        # High on purpose: a whole campus can share one address, and cached pages never get this far.
+        if not scope["path"].startswith("/assets/") and self.burst.over(client):
+            if scope["path"].startswith("/api/"):
+                return JSONResponse({"detail": "Too many requests. Try again in a minute."}, 429, {"Retry-After": "60"})
+            return HTMLResponse(BUSY, 429, {"Retry-After": "60"})
         if scope["method"] in CHANGES and from_another_site(headers, self.config.trust_proxy):
             return JSONResponse({"detail": "Requests from other sites are not accepted."}, 403)
         return None

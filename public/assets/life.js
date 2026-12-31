@@ -8,6 +8,9 @@
   var calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var LOGO = new Path2D("M0,0H172V60H57V118H113L86,90H172V179H0Z M202,0H345L371,60H202Z M202,90H371L345,120L371,179H318L291,120H253V179H202Z M403,0H461V60H403Z M403,90H461V179H403Z M489,0H660V179H489V90H574L548,118H603V60H489Z");
 
+  var LOST = new Path2D("M0,0H57V60H115V0H172V179H115V118H0Z M244,0H416V179H244Z M301,60H359V118H301Z M488,0H545V60H603V0H660V179H603V118H488Z");
+  var WORD = canvas.dataset.word === "404" ? LOST : LOGO;
+
   // age: 0 empty, 1 born this generation, 2 and up survived
   var cols, rows, cell, width, height, age, next, generation = 0, timer = 0, sweep = Infinity, hover = -1, colors;
 
@@ -37,8 +40,8 @@
       for (var x = 0; x * unit < 660; x++) {
         var px = (x + .5) * unit, py = (y + .5) * unit, i = (top + y) * cols + left + x;
         if (left + x >= cols) break;
-        if (ctx.isPointInPath(LOGO, px, py)) age[i] = 2;
-        else if (Math.abs(py - 75) < unit * .75 && px > 57 && px < 603) age[i] = 1;   // the orange line
+        if (ctx.isPointInPath(WORD, px, py, "evenodd")) age[i] = 2;
+        else if (WORD === LOGO && Math.abs(py - 75) < unit * .75 && px > 57 && px < 603) age[i] = 1;   // the orange line
       }
     }
     ctx.restore();

@@ -10,9 +10,10 @@
       {% for key, t in TEAMS.items() %}<button type="button" value="{{ key }}" aria-pressed="false">{{ t.short }}</button>{% endfor %}
     </div>
   </div>
+  <h2 class="vh">All projects</h2>
   {{ ui.project_list(projects) }}
   {% else %}
-  <div class="empty"><h3>Nothing posted yet</h3><p>Projects show up here as teams start them.</p></div>
+  <div class="empty"><h2 class="h3">Nothing posted yet</h2><p>Projects show up here as teams start them.</p></div>
   {% endif %}
 </div>
 {{ ui.join_block(site) }}

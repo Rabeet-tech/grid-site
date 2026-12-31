@@ -8,7 +8,7 @@
   {% if plan %}<div class="head"><h2>The next twelve weeks</h2><a href="/calendar.ics">Add all to your calendar</a></div>{{ ui.plan_chart(plan) }}{% endif %}
   {{ ui.event_rows(coming) }}
   {% else %}
-  <div class="empty"><h3>Nothing scheduled right now</h3><p>New events go up here first. {% if past %}Meanwhile, see what you missed below.{% endif %}</p></div>
+  <div class="empty"><h2 class="h3">Nothing scheduled right now</h2><p>New events go up here first. {% if past %}Meanwhile, see what you missed below.{% endif %}</p></div>
   {% endif %}
   {% if past %}
   <section class="section"><div class="head"><h2>Already happened</h2></div>{{ ui.event_rows(past) }}</section>

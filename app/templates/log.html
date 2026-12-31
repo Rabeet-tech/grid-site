@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% import "parts.html" as ui with context %}
+{% block main %}
+<div class="wrap">
+  <header class="page-top"><h1>The log</h1><p class="lede">What we've finished, newest first. If it's here, it happened.</p></header>
+  {% if log %}{{ ui.log_list(log) }}{% else %}
+  <div class="empty"><h3>No entries yet</h3><p>Hackathons, papers, launches and events get logged here as we finish them.</p></div>
+  {% endif %}
+</div>
+{{ ui.join_block(site) }}
+{% endblock %}

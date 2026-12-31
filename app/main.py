@@ -5,16 +5,23 @@ import logging
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import OperationalError, ProgrammingError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import config as config_module
 from .config import ROOT
 from .db import Database
 from .middleware import Guard
-from .routes import accounts, admin, public
+from .routes import accounts, admin, pages, public
 from .storage import SAFE_NAME, Storage
+from .web import error_page
 
 log = logging.getLogger("grid")
+
+
+def is_page(request: Request) -> bool:
+    return not request.url.path.startswith(("/api/", "/assets/", "/photos/"))
 
 
 def create_app() -> FastAPI:
@@ -32,6 +39,7 @@ def create_app() -> FastAPI:
     app.include_router(public.router)
     app.include_router(admin.router)
     app.include_router(accounts.router)
+    app.include_router(pages.router)
 
     @app.exception_handler(RequestValidationError)
     async def invalid(_request: Request, exc: RequestValidationError):
@@ -44,17 +52,32 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(OperationalError)
     @app.exception_handler(ProgrammingError)
-    async def database_down(_request: Request, exc: Exception):
+    async def database_down(request: Request, exc: Exception):
         log.error("database error: %s", exc)
+        if is_page(request):
+            return error_page(request, 503, "")
         return JSONResponse({"detail": "The database is not reachable or not set up yet."}, 503)
 
-    @app.get("/", include_in_schema=False)
-    def home():
-        return FileResponse(ROOT / "static" / "index.html")
+    @app.exception_handler(StarletteHTTPException)
+    async def refused(request: Request, exc: StarletteHTTPException):
+        if is_page(request):
+            return error_page(request, exc.status_code, str(exc.detail))
+        return JSONResponse({"detail": exc.detail}, exc.status_code, exc.headers)
 
-    @app.get("/favicon.svg", include_in_schema=False)
-    def favicon():
-        return FileResponse(ROOT / "static" / "favicon.svg")
+    @app.exception_handler(Exception)
+    async def crashed(request: Request, exc: Exception):
+        log.exception("unhandled error", exc_info=exc)
+        if is_page(request):
+            return error_page(request, 500, "Something broke on our side. Try again in a moment.")
+        return JSONResponse({"detail": "Something broke on our side. Try again in a moment."}, 500)
+
+    # On Vercel, everything in public/ is served by the CDN before a request gets here.
+    if not config.on_vercel:
+        app.mount("/assets", StaticFiles(directory=ROOT / "public" / "assets"), name="assets")
+
+        @app.get("/favicon.svg", include_in_schema=False)
+        def favicon():
+            return FileResponse(ROOT / "public" / "favicon.svg")
 
     @app.get("/photos/{name}", include_in_schema=False)
     def photo(name: str):

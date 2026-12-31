@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{ title }}</title>
+<meta name="description" content="{{ about }}">
+<meta name="theme-color" content="#fbfcfc">
+{% if private %}
+<meta name="robots" content="noindex">
+{% else %}
+<link rel="canonical" href="{{ url }}">
+<meta property="og:title" content="{{ title }}">
+<meta property="og:description" content="{{ about }}">
+<meta property="og:url" content="{{ url }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="G.R.I.D">
+{% endif %}
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/assets/theme.js?v={{ release }}"></script>
+<link rel="preload" href="/assets/fonts/big-shoulders.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v={{ release }}">
+{% block head %}{% endblock %}
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 660 179"><path fill="currentColor" d="M0,0H172V60H57V118H113L86,90H172V179H0Z M202,0H345L371,60H202Z M202,90H371L345,120L371,179H318L291,120H253V179H202Z M403,0H461V60H403Z M403,90H461V179H403Z M489,0H660V179H489V90H574L548,118H603V60H489Z"/><rect x="57" y="72.5" width="546" height="5" fill="var(--orange)"/></symbol></svg>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="G.R.I.D home"><svg class="logo" aria-hidden="true"><use href="#logo"/></svg></a>
+    <nav class="links" aria-label="Main">
+      {% for href, label in NAV %}
+      <a href="{{ href }}"{% if path == href or path.startswith(href + '/') %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="tools">
+      {% block tools %}{% endblock %}
+      <button class="tool" id="theme" type="button" aria-label="Switch theme"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M1.500 1.500h17v17h-17z" fill="none" stroke="currentColor" stroke-width="1.500"/><path d="M10 1.500h8.500v17H10z" fill="currentColor"/></svg></button>
+    </div>
+    <details class="menu">
+      <summary>Menu</summary>
+      <nav aria-label="Menu">
+        {% for href, label in NAV %}
+        <a href="{{ href }}"{% if path == href %} aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+    </details>
+    <a class="join" href="/join">Join</a>
+  </div>
+</header>
+<main id="main">
+{% block main %}{% endblock %}
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <div>
+      <svg class="logo" role="img" aria-label="G.R.I.D"><use href="#logo"/></svg>
+      <nav aria-label="Footer">
+        {% for href, label in NAV %}
+        <a href="{{ href }}">{{ label }}</a>
+        {% endfor %}
+        {% block footlinks %}{% endblock %}
+        <a href="/join">Join</a>
+        {% if site.contact_email %}<a href="mailto:{{ site.contact_email }}">Email us</a>{% endif %}
+      </nav>
+    </div>
+    <dl class="title-block">
+      <div class="wide"><dt>Drawn by</dt><dd>Group of Research, Innovation and Development</dd></div>
+      <div><dt>Title</dt><dd>{{ name }}</dd></div>
+      <div><dt>Location</dt><dd>NUST PNEC, Karachi</dd></div>
+      <div><dt>Revision</dt><dd class="code">{{ release }}</dd></div>
+      <div><dt>Scale</dt><dd>1 square = 24 px</dd></div>
+      <div><dt>Handle</dt><dd>{{ site.handle or 'To be added' }}</dd></div>
+      <div><dt>Sheet</dt><dd>{% if sheet %}{{ sheet }} of {{ sheets }}{% else %}Detail{% endif %}</dd></div>
+    </dl>
+  </div>
+</footer>
+<script src="/assets/site.js?v={{ release }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,118 @@
+// Shared behaviour: theme, menu, filters and forms.
+(function () {
+  "use strict";
+  var root = document.documentElement, GRID = window.GRID = {};
+
+  // ---------- theme ----------
+  var toggle = document.getElementById("theme");
+  function paint(theme) {
+    root.dataset.theme = theme;
+    var other = theme === "dark" ? "graph paper" : "blueprint";
+    if (toggle) { toggle.setAttribute("aria-label", "Switch to " + other); toggle.title = "Switch to " + other; }
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = theme === "dark" ? "#0f2d62" : "#fbfcfc";
+    document.dispatchEvent(new Event("grid:theme"));
+  }
+  GRID.switchTheme = function () {
+    var theme = root.dataset.theme === "dark" ? "light" : "dark";
+    try { localStorage.setItem("grid-theme", theme); } catch (e) {}
+    if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(function () { paint(theme); });
+    else paint(theme);
+  };
+  paint(root.dataset.theme);
+  if (toggle) toggle.addEventListener("click", GRID.switchTheme);
+
+  // ---------- mobile menu ----------
+  var menu = document.querySelector(".menu");
+  if (menu) {
+    document.addEventListener("click", function (e) { if (menu.open && !menu.contains(e.target)) menu.open = false; });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); } });
+  }
+
+  // ---------- filters: buttons that show matching items ----------
+  document.querySelectorAll("[data-filters]").forEach(function (group) {
+    var items = document.querySelectorAll(group.dataset.filters), buttons = group.querySelectorAll("button");
+    function choose(value) {
+      buttons.forEach(function (b) { b.setAttribute("aria-pressed", String(b.value === value)); });
+      items.forEach(function (i) { i.hidden = !!value && i.dataset.kind !== value; });
+    }
+    buttons.forEach(function (b) { b.addEventListener("click", function () { choose(b.value); history.replaceState(null, "", b.value ? "#" + b.value : location.pathname); }); });
+    var wanted = location.hash.slice(1);
+    if (wanted && group.querySelector('button[value="' + CSS.escape(wanted) + '"]')) choose(wanted);
+  });
+
+  // ---------- requests ----------
+  GRID.api = function (method, path, body, headers) {
+    var options = { method: method, headers: Object.assign({}, headers), credentials: "same-origin" };
+    if (body !== undefined) {
+      if (body instanceof Blob) options.body = body;
+      else { options.body = JSON.stringify(body); options.headers["Content-Type"] = "application/json"; }
+    }
+    return fetch("/api" + path, options).then(function (r) {
+      return r.text().then(function (text) {
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) {}
+        return { ok: r.ok, status: r.status, data: data || {}, message: (data && typeof data.detail === "string" && data.detail) || (r.ok ? "" : "Something went wrong on our side. Try again in a moment.") };
+      });
+    }, function () { return { ok: false, status: 0, data: {}, message: "No connection. Check your internet and try again." }; });
+  };
+
+  // ---------- forms: <form data-post="/path"> sends JSON and shows errors beside each field ----------
+  GRID.read = function (form) {
+    var body = {};
+    Array.prototype.forEach.call(form.elements, function (f) {
+      if (!f.name || f.disabled) return;
+      if (f.type === "checkbox" && f.dataset.list !== undefined) { body[f.name] = body[f.name] || []; if (f.checked) body[f.name].push(f.value); }
+      else if (f.type === "checkbox") body[f.name] = f.checked;
+      else if (f.type === "radio") { if (f.checked) body[f.name] = f.value; }
+      else body[f.name] = f.type === "number" ? (f.value === "" ? null : Number(f.value)) : f.value.trim();
+    });
+    return body;
+  };
+  function fieldFor(form, name) { var f = form.elements[name] || form.elements[name.split(".")[0]]; return f && f.length && !f.tagName ? f[0] : f; }
+  GRID.showErrors = function (form, errors) {
+    form.querySelectorAll(".err").forEach(function (n) { n.remove(); });
+    form.querySelectorAll("[aria-invalid]").forEach(function (n) { n.removeAttribute("aria-invalid"); n.removeAttribute("aria-errormessage"); });
+    var first = null;
+    Object.keys(errors || {}).forEach(function (name, i) {
+      var f = fieldFor(form, name), holder = f && f.closest(".field");
+      if (!holder) return;
+      var note = document.createElement("span");
+      note.className = "err"; note.id = "err-" + i + "-" + (form.id || "form"); note.textContent = errors[name];
+      holder.appendChild(note);
+      f.setAttribute("aria-invalid", "true"); f.setAttribute("aria-errormessage", note.id);
+      first = first || f;
+    });
+    if (first) first.focus();
+    return !!first;
+  };
+  function problem(f) {
+    var v = f.validity;
+    if (v.valueMissing) return f.type === "checkbox" ? "Tick this to continue." : f.tagName === "SELECT" ? "Pick one from the list." : "Fill this in.";
+    if (v.typeMismatch) return f.type === "email" ? "Enter a full email address." : "Enter a full link that starts with https://";
+    if (v.tooShort) return "Use at least " + f.minLength + " characters.";
+    return f.dataset.problem || f.validationMessage;
+  }
+  GRID.say = function (form, text, kind) {
+    var note = form.querySelector(".form-note");
+    if (note) { note.textContent = text; note.className = "form-note " + (kind || ""); }
+  };
+  document.querySelectorAll("form[data-post]").forEach(function (form) {
+    form.noValidate = true;
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var errors = {};
+      Array.prototype.forEach.call(form.elements, function (f) { if (f.name && f.willValidate && !f.validity.valid && !errors[f.name]) errors[f.name] = problem(f); });
+      GRID.showErrors(form, errors);
+      if (Object.keys(errors).length) return GRID.say(form, "Check the marked fields.", "bad");
+      var button = form.querySelector('[type="submit"]'), label = button.textContent;
+      button.disabled = true; button.textContent = "Sending"; GRID.say(form, "");
+      GRID.api("POST", form.dataset.post, GRID.read(form)).then(function (r) {
+        button.disabled = false; button.textContent = label;
+        if (!r.ok) { GRID.showErrors(form, r.data.errors); return GRID.say(form, r.message, "bad"); }
+        form.dispatchEvent(new CustomEvent("sent", { detail: r.data, bubbles: true }));
+        if (form.dataset.thanks) { form.reset(); GRID.say(form, form.dataset.thanks, "good"); }
+      });
+    });
+  });
+})();

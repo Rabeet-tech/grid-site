@@ -1,0 +1,46 @@
+{% macro chip(team) %}
+<span class="chip"><i class="hatch {{ team }}" aria-hidden="true"></i>{{ TEAMS[team].short }}</span>
+{%- endmacro %}
+
+{% macro person(m) %}
+<li class="person" data-kind="{{ m.team }}">
+  <div class="face">{% if m.photo %}<img src="{{ m.photo|photo }}" alt="{{ m.name }}" loading="lazy" width="400" height="400">{% else %}{{ identicon(m.name) }}{% endif %}</div>
+  <div class="in">
+    <h3>{{ m.name }}</h3>
+    {% if m.role %}<p>{{ m.role }}</p>{% endif %}
+    {% if m.dept %}<p class="small soft">{{ m.dept }}</p>{% endif %}
+    {{ chip(m.team) }}
+    {% set found = m.links.items()|selectattr(1)|list %}
+    {% if found %}
+    <p class="where">{% for key, url in found %}<a href="{{ url }}" rel="noopener noreferrer" target="_blank">{{ {'github': 'GitHub', 'linkedin': 'LinkedIn', 'instagram': 'Instagram'}[key] }}</a>{% endfor %}</p>
+    {% endif %}
+  </div>
+</li>
+{% endmacro %}
+
+{% macro log_list(entries) %}
+<ol class="log">
+  {% for e in entries %}
+  <li>
+    <time datetime="{{ e.date }}">{{ e.when }}</time>
+    <span class="soft">{{ e.kind }}</span>
+    <h3>{{ e.title }}</h3>
+    <span>{% if e.result_url %}<a href="{{ e.result_url }}" rel="noopener noreferrer" target="_blank">{{ e.result_label or 'See it' }}</a>{% else %}{{ e.result_label }}{% endif %}</span>
+  </li>
+  {% endfor %}
+</ol>
+{% endmacro %}
+
+{% macro join_block(site) %}
+<section class="section end">
+  <div class="wrap">
+    <div class="join-block">
+      <div>
+        <h2>Join G.R.I.D</h2>
+        <p>{% if site.applications_open %}{{ site.applications_label }}. You don't need experience to apply.{% else %}Applications are closed right now. Follow along here, and check back when they reopen.{% endif %}</p>
+      </div>
+      {% if site.applications_open %}<a class="btn" href="/join">Apply now</a>{% endif %}
+    </div>
+  </div>
+</section>
+{% endmacro %}

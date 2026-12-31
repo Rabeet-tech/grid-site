@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="wrap">
+  <header class="page-top"><h1>Join G.R.I.D</h1><p class="lede">Open to every department at PNEC. You don't need experience, only something you want to build or find out.</p></header>
+  {% if site.applications_open %}
+  <form class="sheet pad form" id="join" data-post="/applications" data-thanks="Got it. We'll email you about the next step." style="max-width:720px">
+    <div class="field"><label for="name">Full name</label><input id="name" name="name" autocomplete="name" required minlength="2" maxlength="100"></div>
+    <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="200"></div>
+    <div class="field"><label for="department">Department</label>
+      <select id="department" name="department" required><option value="">Pick one</option>{% for d in site.departments %}<option>{{ d }}</option>{% endfor %}</select></div>
+    <div class="row"><button class="btn go" type="submit">Send application</button></div>
+    <p class="form-note" role="status"></p>
+    <noscript><p>This form needs JavaScript turned on.</p></noscript>
+  </form>
+  {% else %}
+  <div class="empty"><h3>Applications are closed</h3><p>{{ site.applications_label }}. Check back here when they reopen.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

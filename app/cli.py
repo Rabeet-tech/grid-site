@@ -1,4 +1,4 @@
-"""Command line: python -m app.cli <token|migrate|seed>"""
+"""Command line: python -m app.cli <token|migrate|seed|demo>"""
 
 import argparse
 import json
@@ -35,6 +35,7 @@ def main() -> None:
     s = sub.add_parser("seed", help="load settings, members and log entries from a JSON file")
     s.add_argument("file", type=Path)
     s.add_argument("--replace", action="store_true", help="delete existing members and log entries first")
+    sub.add_parser("demo", help="fill the local SQLite database with made-up sample content")
     args = parser.parse_args()
 
     if args.command == "token":
@@ -44,6 +45,13 @@ def main() -> None:
     if args.command == "migrate":
         done = db.migrate()
         print("\n".join(f"applied {name}" for name in done) or "Already up to date.")
+    elif args.command == "demo":
+        if not db.is_sqlite:
+            parser.error("demo only writes to the local SQLite database, never to Supabase")
+        from . import demo
+
+        demo.fill(db)
+        print("Sample content loaded. Every person and event in it is made up.")
     else:
         seed(db, args.file, args.replace)
         print(f"Loaded {args.file}.")

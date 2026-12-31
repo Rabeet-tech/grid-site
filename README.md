@@ -1,8 +1,12 @@
 # G.R.I.D site
 
-Your design (`static/index.html`) plus a small FastAPI backend. The page works without the API (it just shows the placeholder cards), and lights up when the API is there.
+The website and admin backend of G.R.I.D, the student tech society at NUST PNEC. FastAPI renders the pages and the API; the database and photos live in Supabase; Vercel runs it.
 
-Dark mode: toggle in the nav (half-circle icon). It starts from the visitor's system setting and remembers their choice (`localStorage` key `grid-theme`). Colours live in the `:root[data-theme="dark"]` block at the top of the CSS.
+The design is one idea: the site is a sheet of graph paper, and its dark theme is the blueprint of the same drawing. Colours, type and the 24 px square are set at the top of `public/assets/site.css`.
+
+- `app/templates` pages, `public/assets` styles and scripts (no build step)
+- `app/routes` the API and page routes, `app/tables.py` the database tables
+- `supabase/migrations` the same tables as SQL
 
 ## Run it
 
@@ -12,6 +16,7 @@ pip install -r requirements-dev.txt
 export ADMIN_TOKEN=$(python -m app.cli token)      # keep this value, it unlocks the admin API
 uvicorn index:app --reload                         # http://127.0.0.1:8000
 python -m pytest                                   # tests
+python -m app.cli demo                             # optional: made-up sample content to look at
 ```
 
 With no `DATABASE_URL`, data goes into a local SQLite file (`data/grid-dev.db`).

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% import "parts.html" as ui with context %}
+{% block main %}
+<section class="life" aria-label="Conway's Game of Life, starting from the G.R.I.D logo">
+  <canvas id="life" role="img" aria-label="The G.R.I.D logo drawn in cells on graph paper. Press Run to bring it to life."></canvas>
+  <div class="life-bar">
+    <div class="wrap">
+      <button type="button" id="life-run">Run</button>
+      <button type="button" id="life-step">Step</button>
+      <button type="button" id="life-glider"><span>Add a </span>glider</button>
+      <button type="button" id="life-reset">Reset</button>
+      <p><span>Conway's Game of Life. Draw on the grid.</span> <output class="code" id="life-count"></output></p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap claim">
+  <h1>Research.<br>Build.<br>Ship.</h1>
+  <div class="claim-side">
+    <p class="lede">G.R.I.D is the student tech society at NUST PNEC. We read papers, write code, enter hackathons and put finished work out in the open.</p>
+    <dl class="facts">
+      <div><dt>Full name</dt><dd>Group of Research, Innovation and Development</dd></div>
+      <div><dt>Where</dt><dd>NUST PNEC, Karachi</dd></div>
+      <div><dt>Open to</dt><dd>Every department and every year</dd></div>
+    </dl>
+    <p class="row" style="margin-top:24px"><a class="btn go" href="/join">Join G.R.I.D</a>{% block second_action %}<a class="btn" href="/log">See what we've done</a>{% endblock %}</p>
+  </div>
+</section>
+{% block happening %}{% endblock %}
+
+<section class="section" id="teams">
+  <div class="wrap">
+    <div class="head"><h2>Three teams</h2><p class="soft">Pick one or more when you apply.</p></div>
+    <div class="teams">
+      {% for key, t in TEAMS.items() %}
+      <article class="team">
+        <div class="hatch {{ key }}" aria-hidden="true"></div>
+        <div class="in">
+          <h3>{{ t.name }}</h3>
+          <p>{{ t.about }}</p>
+          <ul>{% for item in t.does %}<li>{{ item }}</li>{% endfor %}</ul>
+          <a href="/team#{{ key }}">Meet the {{ t.short }} team</a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% block made %}{% endblock %}
+
+{% if members %}
+<section class="section">
+  <div class="wrap">
+    <div class="head"><h2>Who's behind it</h2><a href="/team">Everyone on the team</a></div>
+    <ul class="people few">{% for m in members %}{{ ui.person(m) }}{% endfor %}</ul>
+  </div>
+</section>
+{% endif %}
+
+{% if log %}
+<section class="section">
+  <div class="wrap">
+    <div class="head"><h2>On the record</h2><a href="/log">Full log</a></div>
+    {{ ui.log_list(log) }}
+  </div>
+</section>
+{% endif %}
+
+{{ ui.join_block(site) }}
+{% endblock %}
+{% block scripts %}<script src="/assets/life.js?v={{ release }}" defer></script>{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="wrap ticket-page">
+  <div class="ticket{{ ' off' if t.status != 'confirmed' }}">
+    <div class="ticket-main">
+      <p>{{ e.kind }}</p>
+      <h1>{{ e.title }}</h1>
+      <dl class="facts">
+        <div><dt>When</dt><dd>{{ e.when }}</dd></div>
+        {% if e.venue %}<div><dt>Where</dt><dd>{{ e.venue }}</dd></div>{% endif %}
+        <div><dt>Name</dt><dd>{{ t.name }}</dd></div>
+        {% block ticket_rows %}{% endblock %}
+      </dl>
+    </div>
+    <div class="ticket-stub">
+      {% if t.status == 'confirmed' %}
+      <div class="qr" role="img" aria-label="QR code for this ticket">{{ qr(link) }}</div>
+      <p class="code">{{ t.code }}</p>
+      {% elif t.status == 'waitlisted' %}
+      <p class="display" style="font-size:88px">{{ ahead + 1 }}</p>
+      <p><b>{{ 'You are next in line' if ahead == 0 else 'Your place in line' }}</b></p>
+      {% else %}
+      <p class="display" style="font-size:44px">Cancelled</p>
+      {% endif %}
+    </div>
+  </div>
+  {% if t.checked_in_at %}<p class="lede">You're checked in. Enjoy it.</p>
+  {% elif e.phase == 'past' %}<p class="lede">This event is over.{% if e.recap %} <a href="/events/{{ e.slug }}">Read what happened</a>{% endif %}</p>
+  {% elif t.status == 'cancelled' %}<p class="lede">You gave up this place. <a href="/events/{{ e.slug }}">Register again</a></p>
+  {% else %}
+  <p class="lede">{% if t.status == 'confirmed' %}Show this at the door. Save the page or take a screenshot, because this link is your ticket.{% else %}Keep this link. If a place opens up, this page turns into your ticket.{% endif %}</p>
+  <p class="row"><a class="btn go" href="/events/{{ e.slug }}.ics">Add to calendar</a><button class="btn" type="button" id="cancel" data-code="{{ t.code }}">Can't make it</button></p>
+  <p class="form-note" id="cancel-note" role="status"></p>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="/assets/events.js?v={{ release }}" defer></script>{% endblock %}

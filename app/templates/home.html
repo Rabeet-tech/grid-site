@@ -23,10 +23,19 @@
       <div><dt>Where</dt><dd>NUST PNEC, Karachi</dd></div>
       <div><dt>Open to</dt><dd>Every department and every year</dd></div>
     </dl>
-    <p class="row" style="margin-top:24px"><a class="btn go" href="/join">Join G.R.I.D</a>{% block second_action %}<a class="btn" href="/log">See what we've done</a>{% endblock %}</p>
+    <p class="row" style="margin-top:24px"><a class="btn go" href="/join">Join G.R.I.D</a><a class="btn" href="/events">See what's on</a></p>
   </div>
 </section>
-{% block happening %}{% endblock %}
+
+{% if coming %}
+<section class="section">
+  <div class="wrap">
+    {{ ui.next_up(coming[0]) }}
+    {% if coming|length > 1 %}{{ ui.event_rows(coming[1:]) }}{% endif %}
+    <p style="margin-top:20px"><a href="/events"><b>All events</b></a></p>
+  </div>
+</section>
+{% endif %}
 
 <section class="section" id="teams">
   <div class="wrap">

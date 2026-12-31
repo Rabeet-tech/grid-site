@@ -1,23 +1,16 @@
 """Endpoints anyone can call."""
 
-import secrets
-
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from .. import site
+from .. import codes, site
 from ..db import add, one, remove, rows
 from ..limits import hit, limit
 from ..schemas import ApplicationIn, ApplicationLookup, Team
 from ..tables import applications, log_entries, members
 
 router = APIRouter(prefix="/api")
-ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ"  # no 0/O, 1/I/L or U, so codes survive being read aloud
-
-
-def code(length: int) -> str:
-    return "".join(secrets.choice(ALPHABET) for _ in range(length))
 
 
 def member_out(m: dict) -> dict:
@@ -70,7 +63,7 @@ def get_log(request: Request):
 @router.post("/applications", status_code=201, dependencies=[Depends(limit("apply", 40, 600))])
 def apply(request: Request, body: ApplicationIn):
     hit(request.app.state.db, f"apply-email:{body.email}", 5, 3600)
-    reference = f"GRID-{code(4)}-{code(4)}"
+    reference = codes.reference()
     try:
         with request.app.state.db.tx() as conn:
             current = site.load(conn)

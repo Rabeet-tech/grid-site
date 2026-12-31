@@ -44,3 +44,59 @@
   </div>
 </section>
 {% endmacro %}
+
+{% macro day(e) %}
+<div class="day{% if e.phase == 'live' %} now{% endif %}" aria-hidden="true"><span>{{ e.start.strftime('%a') }}</span><b>{{ e.start.day }}</b><span>{{ e.start.strftime('%b') }}</span></div>
+{% endmacro %}
+
+{% macro seats(e) %}
+{%- if e.phase == 'live' %}On now
+{%- elif e.phase == 'past' %}{{ 'Recap' if e.recap else 'Finished' }}
+{%- elif e.entry == 'none' %}No sign-up needed
+{%- elif e.entry == 'closed' %}Registration closed
+{%- elif e.entry == 'waitlist' %}Full, waitlist open
+{%- elif e.left is not none and e.left <= 10 %}{{ e.left }} {{ 'place' if e.left == 1 else 'places' }} left
+{%- else %}Open
+{%- endif %}
+{%- endmacro %}
+
+{% macro event_rows(events) %}
+<ul class="event-list">
+  {% for e in events %}
+  <li>
+    {{ day(e) }}
+    <div>
+      <h3><a href="/events/{{ e.slug }}">{{ e.title }}</a></h3>
+      <p>{{ e.summary }}</p>
+      <p class="small soft"><time datetime="{{ e.starts_at.isoformat() }}">{{ e.when }}</time>{% if e.venue %}, {{ e.venue }}{% endif %}</p>
+    </div>
+    <p class="event-side"><b>{{ e.kind }}</b><span class="{{ 'flag' if e.phase == 'live' }}">{{ seats(e) }}</span></p>
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro next_up(e) %}
+<div class="next{% if e.phase == 'live' %} now{% endif %}">
+  <div class="next-date" aria-hidden="true"><b>{{ e.start.day }}</b><span>{{ e.start.strftime('%B') }}</span></div>
+  <div class="next-body">
+    <p class="next-label">{% if e.phase == 'live' %}Happening now{% else %}Next up, in <span class="code" data-countdown="{{ e.starts_at.isoformat() }}">{{ e.start.day }} {{ e.start.strftime('%B') }}</span>{% endif %}</p>
+    <h2>{{ e.title }}</h2>
+    <p class="lede">{{ e.summary }}</p>
+    <p>{{ e.when }}{% if e.venue %}, {{ e.venue }}{% endif %}</p>
+    <p class="row" style="margin-top:20px"><a class="btn go" href="/events/{{ e.slug }}">{% if e.entry == 'open' %}Get a place{% elif e.entry == 'waitlist' %}Join the waitlist{% else %}See details{% endif %}</a>{% if e.entry == 'open' and e.left is not none %}<span>{{ e.left }} of {{ e.capacity }} places left</span>{% endif %}</p>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro plan_chart(plan) %}
+<figure class="plan" aria-label="Timeline of the next twelve weeks. The same events are listed below.">
+  <div class="plan-weeks" aria-hidden="true">{% for w in plan.weeks %}<span>{{ w.day }}{% if loop.first or w.day <= 7 %} {{ w.strftime('%b') }}{% endif %}</span>{% endfor %}</div>
+  <div class="plan-area" style="height:{{ plan.lanes * 48 + 48 }}px">
+    <i class="plan-today" style="left:{{ plan.today }}%"></i>
+    {% for b in plan.bars %}
+    <a class="plan-bar{% if b.flip %} flip{% endif %}{% if b.event.phase == 'live' %} now{% endif %}" href="/events/{{ b.event.slug }}" style="left:{{ b.left }}%;width:{{ b.width }}%;top:{{ b.lane * 48 + 24 }}px"><i></i><span>{{ b.event.title }}</span></a>
+    {% endfor %}
+  </div>
+</figure>
+{% endmacro %}

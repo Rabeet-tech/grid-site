@@ -51,13 +51,17 @@ Public
 | `GET /api/log` | milestones, newest first |
 | `POST /api/applications` | the join form (`ApplicationIn` in `app/schemas.py`). Returns a reference code. 409 already applied, 403 closed, 422 invalid, 429 too many |
 | `POST /api/applications/status`, `.../withdraw` | `{reference, email}`: check on an application, or delete it |
+| `GET /api/events` | published events with places left and whether they are upcoming, live or past |
+| `POST /api/events/{slug}/register` | returns a ticket code; `/ticket/{code}` is the ticket. Full events put people on a waitlist that moves up on its own |
+| `POST /api/tickets/{code}/cancel` | gives the place to the next person waiting |
+| `GET /calendar.ics` | all events, for calendar apps to subscribe to |
 
 Admin. Leads sign in with an account; scripts can send `Authorization: Bearer <ADMIN_TOKEN>`, which acts as president.
 
 | Role | Can do |
 |---|---|
-| Editor | members, log and other content |
-| Lead | everything an editor can, plus read, review and export applications |
+| Editor | events, members, log and other content |
+| Lead | everything an editor can, plus applications, registrations and door check-in |
 | President | everything, plus settings, accounts, the activity record and deleting applications |
 
 The first account is made with `POST /api/auth/setup` (`{token, name, email, password}`, where `token` is `ADMIN_TOKEN`). It also creates the tables on an empty Supabase database. Calling it again with an existing admin's email resets that password, so keep `ADMIN_TOKEN` private.
@@ -69,6 +73,9 @@ The first account is made with `POST /api/auth/setup` (`{token, name, email, pas
 | `DELETE /api/admin/applications/{id}` | remove an applicant's data |
 | `GET/POST /api/admin/members`, `PATCH/DELETE .../members/{id}`, `PUT .../members/{id}/photo` | manage members |
 | `POST /api/admin/log`, `PATCH/DELETE .../log/{id}` | manage milestones (`kind`: Hackathon, Project, Research, Event) |
+| `GET/POST /api/admin/events`, `PATCH/DELETE .../events/{id}`, `PUT .../events/{id}/photo` | manage events |
+| `GET /api/admin/events/{id}/registrations[.csv]`, `PATCH /api/admin/registrations/{id}` | who is coming |
+| `POST /api/admin/checkin` | `{code}`: a ticket code or the link inside its QR code |
 | `GET/PATCH /api/admin/settings` | `applications_open`, `applications_label`, `handle`, `contact_email`, `departments` |
 
 Example: close applications and set the join-section text

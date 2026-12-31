@@ -4,10 +4,11 @@ from datetime import timedelta
 
 from sqlalchemy import delete
 
+from . import events as rules
 from . import site
 from .db import Database, add
-from .schemas import LogIn, MemberIn
-from .tables import log_entries, members, now
+from .schemas import EventIn, LogIn, MemberIn
+from .tables import events, log_entries, members, now
 
 PEOPLE = [
     ("Sample Ayesha", "software", "President", "Computer Science, 2027"),
@@ -25,11 +26,29 @@ LOG = [
     (130, "Research", "Sample: survey of low-cost sonar submitted", "Paper"),
 ]
 
+AGENDA = [{"time": "2:00 PM", "title": "Doors and setup"}, {"time": "2:30 PM", "title": "First half"}, {"time": "4:00 PM", "title": "Break"}, {"time": "4:20 PM", "title": "Build something"}]
+BODY = """This is sample text for trying out the page.
+
+### What to bring
+
+- A laptop with a charger
+- Curiosity
+
+Leads can format this with **bold**, lists and [links](https://example.com)."""
+# title, kind, starts in days, hours long, venue, capacity, extra
+EVENTS = [
+    ("Sample: Git without tears", "Workshop", 6, 3, "Computer lab 2", 40, {"agenda": AGENDA}),
+    ("Sample: Sonar signals talk", "Talk", 13, 2, "Main auditorium", None, {"registration": False}),
+    ("Sample: Intro to embedded Rust", "Workshop", 27, 4, "Electronics lab", 2, {}),
+    ("Sample: Build night", "Meetup", 41, 4, "Student centre", 60, {}),
+    ("Sample: Arduino crash course", "Workshop", -30, 3, "Electronics lab", 30, {"recap": "Thirty people, thirty blinking lights. This is a sample recap."}),
+]
+
 
 def fill(db: Database) -> None:
-    today = now()
+    today = now().astimezone(rules.PKT).replace(hour=14, minute=0, second=0, microsecond=0)
     with db.tx() as conn:
-        for table in (members, log_entries):
+        for table in (members, log_entries, events):
             conn.execute(delete(table))
         site.save(conn, {"handle": "@sample_handle", "contact_email": "sample@example.com"})
         for i, (name, team, role, dept) in enumerate(PEOPLE):
@@ -37,3 +56,14 @@ def fill(db: Database) -> None:
         for days, kind, title, label in LOG:
             entry = LogIn(date=(today - timedelta(days=days)).date(), kind=kind, title=title, result_label=label, result_url="https://github.com" if label else "")
             add(conn, log_entries, entry.model_dump())
+        for title, kind, days, hours, venue, capacity, extra in EVENTS:
+            start = today + timedelta(days=days)
+            event = EventIn(
+                title=title, kind=kind, summary="A made-up event that shows how this page looks.", body=BODY, venue=venue,
+                starts_at=start, ends_at=start + timedelta(hours=hours), capacity=capacity, published=True, **extra,
+            )
+            row = add(conn, events, {**event.model_dump(), "slug": rules.slug_for(conn, title)})
+            if capacity:
+                for n in range(min(capacity, 23)):
+                    if days > 0:
+                        rules.register(conn, row["id"], {"name": f"Sample Student {n + 1}", "email": f"student{n + 1}@example.com", "reg_no": f"4000{n:02}", "phone": "", "department": "Computer Science"})

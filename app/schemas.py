@@ -5,7 +5,7 @@ import re
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, EmailStr, Field, create_model
+from pydantic import AfterValidator, AwareDatetime, BaseModel, BeforeValidator, ConfigDict, EmailStr, Field, create_model
 
 Team = Literal["rnd", "software", "comms"]
 CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u202a-\u202e\u2066-\u2069]")
@@ -100,6 +100,49 @@ class ApplicationPatch(Body):
     notes: prose(4000) = None
 
 
+EventKind = Literal["Hackathon", "Workshop", "Talk", "Competition", "Meetup"]
+RegistrationStatus = Literal["confirmed", "waitlisted", "cancelled"]
+
+
+class AgendaItem(Body):
+    time: line(40, 1)
+    title: line(160, 1)
+
+
+class EventIn(Body):
+    title: line(120, 3)
+    kind: EventKind
+    summary: line(240) = ""
+    body: prose(12000) = ""
+    venue: line(160) = ""
+    starts_at: AwareDatetime
+    ends_at: AwareDatetime
+    capacity: Annotated[int, Field(ge=1, le=5000)] | None = None
+    registration: bool = True
+    closes_at: AwareDatetime | None = None
+    agenda: Annotated[list[AgendaItem], Field(max_length=40)] = []
+    recap: prose(12000) = ""
+    published: bool = False
+
+
+class RegistrationIn(Body):
+    name: line(100, 2)
+    email: Email
+    reg_no: RegNo
+    phone: Phone = ""
+    department: line(80, 1)
+    consent: Agreed
+
+
+class RegistrationPatch(Body):
+    status: RegistrationStatus
+
+
+class CheckIn(Body):
+    code: line(300, 4)
+    event_id: int | None = None
+
+
 class Links(Body):
     github: Url = ""
     linkedin: Url = ""
@@ -174,3 +217,4 @@ class AccountPatch(Body):
 
 MemberPatch = patch_of(MemberIn)
 LogPatch = patch_of(LogIn)
+EventPatch = patch_of(EventIn)

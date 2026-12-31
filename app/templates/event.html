@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% import "parts.html" as ui with context %}
+{% block head %}{% if e.photo %}<meta property="og:image" content="{{ e.photo if e.photo.startswith('https://') else base ~ '/' ~ e.photo }}">{% endif %}{% endblock %}
+{% block main %}
+<article class="wrap">
+  <header class="page-top">
+    <p><a href="/events">Events</a>, {{ e.kind }}</p>
+    <h1>{{ e.title }}</h1>
+    {% if e.summary %}<p class="lede">{{ e.summary }}</p>{% endif %}
+  </header>
+  <div class="event-grid">
+    <div class="event-main">
+      {% if e.photo %}<img class="cover" src="{{ e.photo|photo }}" alt="" width="1200" height="675">{% endif %}
+      {% if e.recap %}<section class="sheet pad prose"><h2>What happened</h2>{{ e.recap|markdown }}</section>{% endif %}
+      {% block extra_top %}{% endblock %}
+      {% if e.body %}<section class="sheet pad prose">{{ e.body|markdown }}</section>{% endif %}
+      {% if e.agenda %}
+      <section class="sheet"><h2 class="pad" style="padding-bottom:0">Schedule</h2>
+        <ol class="agenda">{% for a in e.agenda %}<li><span class="code">{{ a.time }}</span><b>{{ a.title }}</b></li>{% endfor %}</ol>
+      </section>
+      {% endif %}
+      {% block extra_end %}{% endblock %}
+    </div>
+    <aside class="event-aside">
+      <dl class="sheet facts-box">
+        <div><dt>When</dt><dd>{{ e.when }}</dd></div>
+        {% if e.venue %}<div><dt>Where</dt><dd>{{ e.venue }}</dd></div>{% endif %}
+        {% if e.phase == 'upcoming' %}<div><dt>Starts in</dt><dd class="code" data-countdown="{{ e.starts_at.isoformat() }}">{{ e.start.day }} {{ e.start.strftime('%B') }}</dd></div>{% elif e.phase == 'live' %}<div class="now"><dt>Status</dt><dd>On now</dd></div>{% endif %}
+        {% if e.capacity and e.phase != 'past' and e.entry != 'none' %}<div><dt>Places</dt><dd>{{ e.left }} of {{ e.capacity }} left<span class="gauge" aria-hidden="true"><i style="width:{{ [100, (e.taken / e.capacity * 100)|round|int]|min }}%"></i></span></dd></div>{% endif %}
+        {% if e.phase != 'past' %}<div><dt>Calendar</dt><dd><a href="/events/{{ e.slug }}.ics">Add to calendar</a></dd></div>{% endif %}
+      </dl>
+      {% if e.entry in ('open', 'waitlist') %}
+      <form class="sheet pad form" id="register" data-post="/events/{{ e.slug }}/register">
+        <h2 style="font-size:36px">{{ 'Get a place' if e.entry == 'open' else 'Join the waitlist' }}</h2>
+        {% if e.entry == 'waitlist' %}<p>It's full, but places open up when people cancel. You move up automatically.</p>{% endif %}
+        {% block form_top %}{% endblock %}
+        <div class="field"><label for="name">Full name</label><input id="name" name="name" autocomplete="name" required minlength="2" maxlength="100"></div>
+        <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="200"></div>
+        <div class="field"><label for="reg_no">CMS ID</label><input id="reg_no" name="reg_no" required minlength="4" maxlength="24" pattern="[A-Za-z0-9\/\-]+" data-problem="Use only letters, numbers, dashes and slashes."></div>
+        <div class="field"><label for="department">Department</label><select id="department" name="department" required><option value="">Pick one</option>{% for d in site.departments %}<option>{{ d }}</option>{% endfor %}<option>Other</option></select></div>
+        <div class="field"><label for="phone">Phone <span class="hint">(optional)</span></label><input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="20"></div>
+        {% block form_end %}{% endblock %}
+        <div class="field"><label class="pick"><input type="checkbox" name="consent" required><span>G.R.I.D's leads can use these details to run this event. <a href="/privacy">What we store</a></span></label></div>
+        <button class="btn go" type="submit">{{ 'Get my ticket' if e.entry == 'open' else 'Join the waitlist' }}</button>
+        <p class="form-note" role="status"></p>
+      </form>
+      {% elif e.entry == 'closed' and e.phase != 'past' %}
+      <div class="empty"><h3>Registration has closed</h3><p>Follow along here. New events are posted on the <a href="/events">events page</a>.</p></div>
+      {% elif e.entry == 'none' and e.phase != 'past' %}
+      <div class="empty"><h3>Just show up</h3><p>You don't need to register for this one.</p></div>
+      {% endif %}
+    </aside>
+  </div>
+</article>
+{% endblock %}
+{% block scripts %}<script src="/assets/events.js?v={{ release }}" defer></script>{% endblock %}

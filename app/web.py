@@ -4,9 +4,11 @@ import hashlib
 from functools import lru_cache
 from urllib.parse import urlsplit
 
-from fastapi import HTTPException, Request
+import segno
+from fastapi import Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
+from markdown_it import MarkdownIt
 from markupsafe import Markup
 
 from . import site
@@ -17,6 +19,7 @@ templates = Jinja2Templates(directory=ROOT / "app" / "templates")
 templates.env.trim_blocks = templates.env.lstrip_blocks = True
 
 NAV = [
+    ("/events", "Events"),
     ("/team", "Team"),
     ("/log", "Log"),
 ]
@@ -34,11 +37,24 @@ def identicon(seed: str) -> Markup:
     return Markup(f'<svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="{path}"/></svg>')
 
 
+_markdown = MarkdownIt("js-default", {"html": False}).disable("image")
+
+
+def markdown(text: str) -> Markup:
+    """Markdown from the admin area. Raw HTML is shown as text and script links are dropped."""
+    return Markup(_markdown.render(text))
+
+
+def qr(text: str) -> Markup:
+    return Markup(segno.make(text, error="m", micro=False).svg_inline(border=2, dark="#10234a", light="#ffffff", omitsize=True))
+
+
 def photo_url(photo: str) -> str:
     return photo if photo.startswith("https://") else f"/{photo}"
 
 
-templates.env.globals.update(TEAMS=TEAMS, NAV=NAV, identicon=identicon)
+templates.env.globals.update(TEAMS=TEAMS, NAV=NAV, identicon=identicon, qr=qr)
+templates.env.filters["markdown"] = markdown
 templates.env.filters["photo"] = photo_url
 
 
@@ -96,7 +112,3 @@ def error_page(request: Request, status: int, detail: str) -> HTMLResponse:
     }
     title, message = text.get(status, ("That didn't work", detail))
     return render(request, "error.html", title, status=status, private=True, code=status, message=message)
-
-
-def missing(what: str = "Page") -> HTTPException:
-    return HTTPException(404, f"{what} not found.")

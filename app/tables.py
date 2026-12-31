@@ -15,6 +15,7 @@ from sqlalchemy import (
     Table,
     Text,
     TypeDecorator,
+    UniqueConstraint,
     false,
     true,
 )
@@ -153,4 +154,41 @@ activity = Table(
     text("action"),
     text("subject"),
     created(),
+)
+
+events = Table(
+    "events", metadata,
+    pk(),
+    text("slug", unique=True),
+    text("title"),
+    text("kind"),
+    text("summary"),
+    text("body"),
+    text("venue"),
+    Column("starts_at", UTC, nullable=False),
+    Column("ends_at", UTC, nullable=False),
+    Column("capacity", Integer),
+    flag("registration", True),
+    Column("closes_at", UTC),
+    Column("agenda", Json, nullable=False, default=list, server_default="[]"),
+    text("recap"),
+    text("photo"),
+    flag("published"),
+    created(),
+)
+
+registrations = Table(
+    "registrations", metadata,
+    pk(),
+    Column("event_id", Id, ForeignKey("events.id", ondelete="CASCADE"), nullable=False),
+    text("code", unique=True),
+    text("name"),
+    text("email"),
+    text("reg_no"),
+    text("phone"),
+    text("department"),
+    text("status", default="confirmed"),
+    Column("checked_in_at", UTC),
+    created(),
+    UniqueConstraint("event_id", "email"),
 )

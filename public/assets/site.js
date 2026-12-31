@@ -138,3 +138,20 @@ GRID.pattern = function (text) {
   path.setAttribute("d", d); path.setAttribute("fill", "currentColor"); svg.appendChild(path);
   return svg;
 };
+
+// Countdowns: <span data-countdown="2027-01-01T10:00:00+05:00">
+(function () {
+  "use strict";
+  var clocks = document.querySelectorAll("[data-countdown]");
+  if (!clocks.length) return;
+  function two(n) { return (n < 10 ? "0" : "") + n; }
+  function tick() {
+    clocks.forEach(function (c) {
+      var s = Math.floor((new Date(c.dataset.countdown) - Date.now()) / 1000);
+      if (s <= 0) { c.textContent = "a moment"; return; }
+      var d = Math.floor(s / 86400);
+      c.textContent = (d ? d + (d === 1 ? " day " : " days ") : "") + two(Math.floor(s / 3600) % 24) + ":" + two(Math.floor(s / 60) % 60) + ":" + two(s % 60);
+    });
+  }
+  tick(); setInterval(tick, 1000);
+})();

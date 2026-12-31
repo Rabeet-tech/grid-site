@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% import "parts.html" as ui with context %}
+{% block head %}<link rel="alternate" type="text/calendar" href="/calendar.ics" title="G.R.I.D events">{% endblock %}
+{% block main %}
+<div class="wrap">
+  <header class="page-top"><h1>Events</h1><p class="lede">Hackathons, workshops, talks and meetups. Most are open to everyone at PNEC, member or not.</p></header>
+  {% if coming %}
+  {% if plan %}<div class="head"><h2>The next twelve weeks</h2><a href="/calendar.ics">Add all to your calendar</a></div>{{ ui.plan_chart(plan) }}{% endif %}
+  {{ ui.event_rows(coming) }}
+  {% else %}
+  <div class="empty"><h3>Nothing scheduled right now</h3><p>New events go up here first. {% if past %}Meanwhile, see what you missed below.{% endif %}</p></div>
+  {% endif %}
+  {% if past %}
+  <section class="section"><div class="head"><h2>Already happened</h2></div>{{ ui.event_rows(past) }}</section>
+  {% endif %}
+</div>
+{% endblock %}

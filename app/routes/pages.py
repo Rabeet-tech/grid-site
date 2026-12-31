@@ -2,11 +2,15 @@
 
 from typing import get_args
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
+from sqlalchemy import select
 
+from .. import events as rules
 from .. import site
+from ..db import rows
 from ..schemas import Year
-from ..web import render
+from ..tables import registrations
+from ..web import base_url, render
 from .public import list_log, list_members
 
 router = APIRouter(include_in_schema=False)
@@ -15,7 +19,49 @@ router = APIRouter(include_in_schema=False)
 @router.get("/")
 def home(request: Request):
     with request.app.state.db.tx() as conn:
-        return render(request, "home.html", site=site.load(conn), members=list_members(conn)[:5], log=list_log(conn)[:4])
+        coming, _ = rules.split(rules.listing(conn))
+        return render(request, "home.html", site=site.load(conn), members=list_members(conn)[:5], log=list_log(conn)[:4], coming=coming[:4])
+
+
+@router.get("/events")
+def events(request: Request):
+    with request.app.state.db.tx() as conn:
+        coming, past = rules.split(rules.listing(conn))
+        return render(request, "events.html", "Events", "Hackathons, workshops, talks and meetups by G.R.I.D at NUST PNEC.", site=site.load(conn), coming=coming, past=past, plan=rules.plan(coming))
+
+
+@router.get("/calendar.ics")
+def calendar(request: Request):
+    with request.app.state.db.tx() as conn:
+        return _ics(rules.calendar(rules.listing(conn), base_url(request)), "grid-events.ics")
+
+
+@router.get("/events/{slug}.ics")
+def event_calendar(request: Request, slug: str):
+    with request.app.state.db.tx() as conn:
+        return _ics(rules.calendar([rules.by_slug(conn, slug)], base_url(request)), f"{slug}.ics")
+
+
+def _ics(text: str, name: str) -> Response:
+    return Response(text, media_type="text/calendar; charset=utf-8", headers={"content-disposition": f'attachment; filename="{name}"'})
+
+
+@router.get("/events/{slug}")
+def event(request: Request, slug: str):
+    with request.app.state.db.tx() as conn:
+        e = rules.by_slug(conn, slug)
+        return render(request, "event.html", e["title"], e["summary"], site=site.load(conn), e=e)
+
+
+@router.get("/ticket/{code}")
+def ticket(request: Request, code: str):
+    with request.app.state.db.tx() as conn:
+        t = rules.ticket(conn, code)
+        e = rules.listing(conn, drafts=True, id=t["event_id"])[0]
+        ahead = 0
+        if t["status"] == "waitlisted":
+            ahead = len(rows(conn, select(registrations.c.id).where(registrations.c.event_id == e["id"], registrations.c.status == "waitlisted", registrations.c.id < t["id"])))
+        return render(request, "ticket.html", "Your ticket", site=site.load(conn), private=True, t=t, e=e, ahead=ahead, link=f"{base_url(request)}/ticket/{t['code']}")
 
 
 @router.get("/team")

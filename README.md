@@ -67,7 +67,7 @@ curl -X PATCH http://127.0.0.1:8000/api/admin/settings \
 
 ## Deploying to Vercel
 
-1. Import the repo on Vercel. It finds the app through `pyproject.toml`; there is nothing to configure.
+1. Import the repo on Vercel. It finds the app in `index.py`; there is nothing to configure.
 2. Add `ADMIN_TOKEN`, `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_SECRET_KEY` under Environment Variables.
 3. Run `python -m app.cli migrate` once from your machine with the same `DATABASE_URL`.
 

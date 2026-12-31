@@ -106,6 +106,13 @@ def render(request: Request, template: str, title: str = "", about: str = "", st
     return response
 
 
+def render_admin(request: Request) -> HTMLResponse:
+    """Works without a database, because the same page walks through first-time setup."""
+    response = templates.TemplateResponse(request, "admin.html", {"release": request.app.state.config.release})
+    response.headers["content-security-policy"] = _policy(request)
+    return response
+
+
 def error_page(request: Request, status: int, detail: str) -> HTMLResponse:
     text = {
         404: ("Nothing on this sheet", "That page doesn't exist, or it has been taken down."),

@@ -10,7 +10,7 @@ from .. import site
 from ..db import rows
 from ..schemas import MessageIn, Year
 from ..tables import registrations
-from ..web import base_url, render
+from ..web import base_url, render, render_admin
 from .content import list_announcements, list_faqs, list_projects
 from .public import list_log, list_members
 
@@ -55,6 +55,12 @@ def contact(request: Request):
     with request.app.state.db.tx() as conn:
         topics = get_args(MessageIn.model_fields["topic"].annotation)
         return render(request, "contact.html", "Contact", "Questions about G.R.I.D, answered, and a way to reach us.", site=site.load(conn), faqs=list_faqs(conn), topics=topics)
+
+
+@router.get("/admin")
+def admin(request: Request):
+    """The dashboard's empty shell. It holds no data; everything comes from the API after sign-in."""
+    return render_admin(request)
 
 
 @router.get("/calendar.ics")

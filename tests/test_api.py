@@ -47,6 +47,14 @@ def test_apply_validation(client, over):
     assert apply(client, **over).status_code == 422
 
 
+def test_validation_messages_are_written_for_people(client):
+    errors = apply(client, email="nope", why="short", teams=[], year="", name="").json()["errors"]
+    assert errors == {
+        "name": "Fill this in.", "email": "Enter a full email address.", "year": "Pick one of the options.",
+        "teams": "Pick at least one.", "why": "Use at least 20 characters.",
+    }
+
+
 def test_apply_unknown_department(client):
     assert apply(client, department="Astrology").status_code == 422
 

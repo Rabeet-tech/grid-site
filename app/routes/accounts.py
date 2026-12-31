@@ -73,7 +73,7 @@ def setup(request: Request, response: Response, body: SetupIn):
     with db.tx() as conn:
         existing = one(conn, select(admins).where(admins.c.email == body.email))
         anyone = conn.execute(select(func.count()).select_from(admins)).scalar_one()
-        secret = {"password_hash": hash_password(body.password), "must_change": False, "active": True}
+        secret = {"password_hash": hash_password(body.password), "must_change": False, "active": True, "last_login": now()}
         if existing:
             close_all_sessions(conn, existing["id"])
             row = change(conn, admins, existing["id"], secret)

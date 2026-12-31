@@ -4,11 +4,11 @@ from datetime import timedelta
 
 from sqlalchemy import delete
 
+from . import codes, site
 from . import events as rules
-from . import site
 from .db import Database, add
 from .schemas import AnnouncementIn, EventIn, FaqIn, LogIn, MemberIn, ProjectIn
-from .tables import announcements, events, faqs, log_entries, members, now, projects
+from .tables import announcements, applications, events, faqs, log_entries, members, messages, now, projects
 
 PEOPLE = [
     ("Sample Ayesha", "software", "President", "Computer Science, 2027"),
@@ -67,7 +67,7 @@ FAQS = [
 def fill(db: Database) -> None:
     today = now().astimezone(rules.PKT).replace(hour=14, minute=0, second=0, microsecond=0)
     with db.tx() as conn:
-        for table in (members, log_entries, events, projects, announcements, faqs):
+        for table in (members, log_entries, events, projects, announcements, faqs, applications, messages):
             conn.execute(delete(table))
         site.save(conn, {"handle": "@sample_handle", "contact_email": "sample@example.com"})
         for i, (name, team, role, dept) in enumerate(PEOPLE):
@@ -91,3 +91,14 @@ def fill(db: Database) -> None:
         for question, answer in FAQS:
             add(conn, faqs, FaqIn(question=question, answer=answer).model_dump())
         add(conn, announcements, AnnouncementIn(title="Sample: Tidebreak 24 registration is open", body="Made-up news. **Bold** works here too.", link_url="https://example.com", link_label="Register", pinned=True).model_dump())
+        departments, teams = site.DEFAULTS["departments"], [["software"], ["rnd"], ["software", "rnd"], ["comms"], ["software"]]
+        for n in range(37):
+            add(conn, applications, {
+                "name": f"Sample Applicant {n + 1}", "email": f"applicant{n + 1}@example.com", "reg_no": f"4100{n:02}", "phone": "", "department": departments[(n * n) % 4],
+                "year": f"{('1st', '2nd', '3rd', '4th')[n % 4]} year", "teams": teams[n % 5], "skills": "Python, soldering" if n % 3 else "", "link": "",
+                "why": "This is made-up text. I'd like to build something that works outside a lab, and I learn faster with other people around.",
+                "status": ("new", "new", "interview", "accepted", "new", "waitlist", "rejected")[n % 7], "reference": codes.reference(),
+                "created_at": now() - timedelta(days=(n * 7) % 29, hours=n % 5),
+            })
+        for topic in ("Sponsorship", "Question"):
+            add(conn, messages, {"name": "Sample Sender", "email": "sender@example.com", "topic": topic, "body": "A made-up message to show how the inbox looks."})

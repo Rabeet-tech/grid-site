@@ -5,7 +5,7 @@
     <p class="code">Error {{ code }}</p>
     <h1>{{ name }}</h1>
     <p class="lede">{{ message }}</p>
-    <p class="row" style="margin-top:24px"><a class="btn go" href="/">Back to the front page</a></p>
+    <p class="row" style="margin-top:24px"><a class="btn go" href="{{ '/admin' if code == 503 else '/' }}">{{ 'Open the admin area' if code == 503 else 'Back to the front page' }}</a></p>
   </header>
 </div>
 {% endblock %}

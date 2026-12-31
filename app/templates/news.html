@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="wrap">
+  <header class="page-top"><h1>Announcements</h1></header>
+  {% if news %}
+  <ul class="news">
+    {% for n in news %}
+    <li><time class="soft" datetime="{{ n.created_at.isoformat() }}">{{ n.created_at.day }} {{ n.created_at.strftime('%b %Y') }}</time>
+      <div><h2 style="font-size:34px">{{ n.title }}</h2>{% if n.body %}<div class="prose">{{ n.body|markdown }}</div>{% endif %}
+      {% if n.link_url %}<p style="margin-top:12px"><a class="btn" href="{{ n.link_url }}">{{ n.link_label or 'Read more' }}</a></p>{% endif %}</div></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty"><h3>No news right now</h3><p>Deadlines, results and changes of plan get posted here.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

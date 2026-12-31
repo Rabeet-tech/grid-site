@@ -14,6 +14,9 @@
   </div>
 </section>
 
+{% if news %}
+<aside class="strip" aria-label="Announcement"><div class="wrap"><b>{{ news[0].title }}</b>{% if news[0].link_url %}<a href="{{ news[0].link_url }}">{{ news[0].link_label or 'Read more' }}</a>{% endif %}<a href="/news">All announcements</a></div></aside>
+{% endif %}
 <section class="wrap claim">
   <h1>Research.<br>Build.<br>Ship.</h1>
   <div class="claim-side">
@@ -55,7 +58,15 @@
     </div>
   </div>
 </section>
-{% block made %}{% endblock %}
+
+{% if projects %}
+<section class="section">
+  <div class="wrap">
+    <div class="head"><h2>On the bench</h2><a href="/projects">All projects</a></div>
+    {{ ui.project_list(projects) }}
+  </div>
+</section>
+{% endif %}
 
 {% if members %}
 <section class="section">

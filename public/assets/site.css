@@ -331,6 +331,35 @@ h3 { font-size: clamp(25px, 2.6vw, 32px); line-height: 1; }
 .mate button { border: 1px solid var(--ink); background: var(--sheet); }
 .mate button:hover { background: var(--solid); color: var(--on-solid); }
 
+/* ---------- projects, news, contact ---------- */
+.strip { background: var(--orange); color: var(--on-orange); }
+.strip .wrap { display: flex; flex-wrap: wrap; gap: 4px 24px; padding-block: 12px; }
+.strip a:last-child { margin-left: auto; }
+.projects { background: var(--sheet); border: 1px solid var(--ink); }
+.projects li { display: grid; grid-template-columns: 240px 1fr 168px; }
+.projects li + li { border-top: 1px solid var(--ink); }
+.project-face { border-right: 1px solid var(--ink); min-height: 168px; position: relative; overflow: hidden; }
+.project-face > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.project-in { padding: 20px var(--u); display: grid; gap: 8px; align-content: center; }
+.project-side { padding: 20px var(--u) 20px 0; display: grid; gap: 8px; align-content: center; justify-items: start; }
+.stack-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.stack-list span { padding: 2px 8px; background: var(--tint); }
+.stage { font-weight: 600; }
+.stage span { display: flex; gap: 2px; margin-bottom: 5px; }
+.stage i { width: 22px; height: 12px; border: 1px solid var(--ink); }
+.stage .on { background: var(--orange); }
+.news > li { display: grid; grid-template-columns: 9em 1fr; gap: var(--u); padding: calc(var(--u) * 1.25) calc(var(--u) * 1.5); background: var(--sheet); border: 1px solid var(--ink); }
+.news > li + li { border-top: 0; }
+.news .prose { margin-top: 8px; }
+.faq { background: var(--sheet); border: 1px solid var(--ink); }
+.faq details + details { border-top: 1px solid var(--ink); }
+.faq summary { list-style: none; cursor: pointer; padding: 18px 64px 18px var(--u); font-weight: 600; font-size: 18px; position: relative; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: ""; position: absolute; right: 24px; top: 24px; width: 14px; height: 14px; border: 1px solid var(--ink); }
+.faq details[open] summary::after { background: var(--orange); }
+.faq summary:hover { background: var(--tint); }
+.faq .prose { padding: 0 var(--u) 20px; }
+
 /* ---------- title block: the bottom corner of every engineering drawing ---------- */
 .foot { margin-top: calc(var(--u) * 4); background: var(--sheet); border-top: 1px solid var(--ink); }
 .foot .wrap { padding-block: calc(var(--u) * 2); display: grid; grid-template-columns: 1fr minmax(0, 27.500rem); gap: calc(var(--u) * 2); align-items: end; }
@@ -405,6 +434,13 @@ h3 { font-size: clamp(25px, 2.6vw, 32px); line-height: 1; }
   .tracks li, .prizes li, .winners li { padding-inline: 18px; }
   .prizes li, .winners li { grid-template-columns: 6em 1fr; }
   .hack .sheet > h3 { padding: 18px 18px 0; }
+  .strip a:last-child { margin-left: 0; }
+  .projects li { grid-template-columns: minmax(0, 1fr); }
+  .project-face { border-right: 0; border-bottom: 1px solid var(--ink); min-height: 72px; }
+  .project-face:has(img) { min-height: 200px; }
+  .project-in { padding: 16px 18px 8px; }
+  .project-side { padding: 8px 18px 18px; }
+  .news > li { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 18px; }
   .agenda li { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 12px 18px; }
   .ticket { grid-template-columns: minmax(0, 1fr); }
   .ticket-main { padding: 18px; }

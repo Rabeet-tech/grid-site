@@ -8,9 +8,10 @@ from sqlalchemy import select
 from .. import events as rules
 from .. import site
 from ..db import rows
-from ..schemas import Year
+from ..schemas import MessageIn, Year
 from ..tables import registrations
 from ..web import base_url, render
+from .content import list_announcements, list_faqs, list_projects
 from .public import list_log, list_members
 
 router = APIRouter(include_in_schema=False)
@@ -20,7 +21,7 @@ router = APIRouter(include_in_schema=False)
 def home(request: Request):
     with request.app.state.db.tx() as conn:
         coming, _ = rules.split(rules.listing(conn))
-        return render(request, "home.html", site=site.load(conn), members=list_members(conn)[:5], log=list_log(conn)[:4], coming=coming[:4])
+        return render(request, "home.html", site=site.load(conn), members=list_members(conn)[:5], log=list_log(conn)[:4], coming=coming[:4], news=list_announcements(conn)[:1], projects=list_projects(conn)[:4])
 
 
 @router.get("/events")
@@ -35,6 +36,25 @@ def hackathons(request: Request):
     with request.app.state.db.tx() as conn:
         coming, past = rules.split(rules.listing(conn, kind="Hackathon"))
         return render(request, "hackathons.html", "Hackathons", "Upcoming hackathons by G.R.I.D, their tracks and prizes, and who won the last ones.", site=site.load(conn), coming=coming, past=past)
+
+
+@router.get("/projects")
+def projects(request: Request):
+    with request.app.state.db.tx() as conn:
+        return render(request, "projects.html", "Projects", "What G.R.I.D is building now and what it has shipped.", site=site.load(conn), projects=list_projects(conn))
+
+
+@router.get("/news")
+def news(request: Request):
+    with request.app.state.db.tx() as conn:
+        return render(request, "news.html", "Announcements", "News from G.R.I.D.", site=site.load(conn), news=list_announcements(conn))
+
+
+@router.get("/contact")
+def contact(request: Request):
+    with request.app.state.db.tx() as conn:
+        topics = get_args(MessageIn.model_fields["topic"].annotation)
+        return render(request, "contact.html", "Contact", "Questions about G.R.I.D, answered, and a way to reach us.", site=site.load(conn), faqs=list_faqs(conn), topics=topics)
 
 
 @router.get("/calendar.ics")

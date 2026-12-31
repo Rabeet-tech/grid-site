@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% import "parts.html" as ui with context %}
+{% block main %}
+<div class="wrap">
+  <header class="page-top"><h1>Projects</h1><p class="lede">What's on the bench and what's out in the world. The squares show how far along each one is.</p></header>
+  {% if projects %}
+  <div class="head">
+    <div class="filters" role="group" aria-label="Show one team's projects" data-filters=".projects > li">
+      <button type="button" value="" aria-pressed="true">All</button>
+      {% for key, t in TEAMS.items() %}<button type="button" value="{{ key }}" aria-pressed="false">{{ t.short }}</button>{% endfor %}
+    </div>
+  </div>
+  {{ ui.project_list(projects) }}
+  {% else %}
+  <div class="empty"><h3>Nothing posted yet</h3><p>Projects show up here as teams start them.</p></div>
+  {% endif %}
+</div>
+{{ ui.join_block(site) }}
+{% endblock %}

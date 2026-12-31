@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="wrap">
+  <header class="page-top"><h1>Ask us</h1><p class="lede">{% if faqs %}Check the common questions first. If yours isn't there, send it.{% else %}Questions, ideas, sponsorship, or something broken on this site.{% endif %}</p></header>
+  <div class="apply-grid">
+    <div class="event-main">
+      {% if faqs %}
+      <section class="faq" aria-label="Common questions">
+        {% for f in faqs %}<details name="faq"><summary>{{ f.question }}</summary><div class="prose">{{ f.answer|markdown }}</div></details>{% endfor %}
+      </section>
+      {% endif %}
+      <form class="sheet pad form" id="contact" data-post="/contact" data-thanks="Sent. A lead will reply by email.">
+        <h2 style="font-size:40px">Send a message</h2>
+        <div class="two">
+          <div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="name" required minlength="2" maxlength="100"></div>
+          <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="200"></div>
+        </div>
+        <div class="field"><label for="topic">What's it about?</label><select id="topic" name="topic" required>{% for t in topics %}<option>{{ t }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="body">Message</label><textarea id="body" name="body" required minlength="10" maxlength="3000"></textarea></div>
+        <div class="row"><button class="btn go" type="submit">Send message</button></div>
+        <p class="form-note" role="status"></p>
+      </form>
+    </div>
+    <aside class="sheet facts-box"><dl>
+      <div><dt>Where</dt><dd>NUST PNEC, Karachi</dd></div>
+      {% if site.contact_email %}<div><dt>Email</dt><dd><a href="mailto:{{ site.contact_email }}">{{ site.contact_email }}</a></dd></div>{% endif %}
+      {% if site.handle %}<div><dt>Social</dt><dd>{{ site.handle }}</dd></div>{% endif %}
+      <div><dt>Applied already?</dt><dd><a href="/status">Check your application</a></dd></div>
+    </dl></aside>
+  </div>
+</div>
+{% endblock %}

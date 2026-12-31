@@ -202,3 +202,53 @@ registrations = Table(
     created(),
     UniqueConstraint("event_id", "email"),
 )
+
+projects = Table(
+    "projects", metadata,
+    pk(),
+    text("title"),
+    text("summary"),
+    text("team"),
+    text("stage", default="idea"),
+    Column("stack", Json, nullable=False, default=list, server_default="[]"),
+    text("people"),
+    text("repo_url"),
+    text("demo_url"),
+    text("photo"),
+    Column("sort", Integer, nullable=False, default=0, server_default="0"),
+    flag("published", True),
+    created(),
+)
+
+announcements = Table(
+    "announcements", metadata,
+    pk(),
+    text("title"),
+    text("body"),
+    text("link_url"),
+    text("link_label"),
+    flag("pinned"),
+    Column("expires_at", UTC),
+    flag("published", True),
+    created(),
+)
+
+faqs = Table(
+    "faqs", metadata,
+    pk(),
+    text("question"),
+    text("answer"),
+    Column("sort", Integer, nullable=False, default=0, server_default="0"),
+    created(),
+)
+
+messages = Table(
+    "messages", metadata,
+    pk(),
+    text("name"),
+    text("email"),
+    text("topic"),
+    text("body"),
+    text("status", default="new"),
+    created(),
+)

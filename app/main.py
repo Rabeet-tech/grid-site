@@ -13,7 +13,7 @@ from . import config as config_module
 from .config import ROOT
 from .db import Database
 from .middleware import Guard
-from .routes import accounts, admin, events, pages, public
+from .routes import accounts, admin, content, events, pages, public
 from .storage import SAFE_NAME, Storage
 from .web import error_page
 
@@ -40,6 +40,7 @@ def create_app() -> FastAPI:
     app.include_router(admin.router)
     app.include_router(accounts.router)
     app.include_router(events.router)
+    app.include_router(content.router)
     app.include_router(pages.router)
 
     @app.exception_handler(RequestValidationError)

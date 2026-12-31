@@ -119,3 +119,28 @@
   <figcaption><b class="display" data-hours-count></b> <span data-hours-text></span></figcaption>
 </figure>
 {% endmacro %}
+
+{% macro stage(p) %}
+{% set steps = ['idea', 'building', 'testing', 'shipped'] %}
+<p class="stage"><span aria-hidden="true">{% for s in steps %}<i class="{{ 'on' if loop.index0 <= steps.index(p.stage) }}"></i>{% endfor %}</span>{{ p.stage|capitalize }}</p>
+{% endmacro %}
+
+{% macro project_list(items) %}
+<ul class="projects">
+  {% for p in items %}
+  <li data-kind="{{ p.team }}">
+    <div class="project-face">{% if p.photo %}<img src="{{ p.photo|photo }}" alt="" loading="lazy" width="480" height="320">{% else %}<div class="hatch {{ p.team }}" aria-hidden="true"></div>{% endif %}</div>
+    <div class="project-in">
+      <h3>{{ p.title }}</h3>
+      <p>{{ p.summary }}</p>
+      {% if p.people %}<p class="small soft">{{ p.people }}</p>{% endif %}
+      {% if p.stack %}<p class="small stack-list">{% for s in p.stack %}<span>{{ s }}</span>{% endfor %}</p>{% endif %}
+    </div>
+    <div class="project-side">{{ stage(p) }}{{ chip(p.team) }}
+      {% if p.demo_url %}<a href="{{ p.demo_url }}" rel="noopener noreferrer" target="_blank">Try it</a>{% endif %}
+      {% if p.repo_url %}<a href="{{ p.repo_url }}" rel="noopener noreferrer" target="_blank">Source code</a>{% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}

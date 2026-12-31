@@ -7,8 +7,8 @@ from sqlalchemy import delete
 from . import events as rules
 from . import site
 from .db import Database, add
-from .schemas import EventIn, LogIn, MemberIn
-from .tables import events, log_entries, members, now
+from .schemas import AnnouncementIn, EventIn, FaqIn, LogIn, MemberIn, ProjectIn
+from .tables import announcements, events, faqs, log_entries, members, now, projects
 
 PEOPLE = [
     ("Sample Ayesha", "software", "President", "Computer Science, 2027"),
@@ -53,11 +53,21 @@ EVENTS = [
     ("Sample: Arduino crash course", "Workshop", -30, 3, "Electronics lab", 30, {"recap": "Thirty people, thirty blinking lights. This is a sample recap."}),
 ]
 
+PROJECTS = [
+    ("Sample: Harbour AIS map", "software", "testing", "Live ship positions near Karachi on one map.", ["Python", "PostGIS"]),
+    ("Sample: Hull crack detector", "rnd", "building", "A small vision model that spots cracks in dry-dock photos.", ["PyTorch", "OpenCV"]),
+    ("Sample: Semester in one page", "comms", "shipped", "Every society event as a printable poster.", ["Figma"]),
+]
+FAQS = [
+    ("Sample: Do I need to know how to code?", "No. Two of the three teams don't need it, and the third teaches it."),
+    ("Sample: Can I join more than one team?", "Yes. Pick as many as you like when you apply."),
+]
+
 
 def fill(db: Database) -> None:
     today = now().astimezone(rules.PKT).replace(hour=14, minute=0, second=0, microsecond=0)
     with db.tx() as conn:
-        for table in (members, log_entries, events):
+        for table in (members, log_entries, events, projects, announcements, faqs):
             conn.execute(delete(table))
         site.save(conn, {"handle": "@sample_handle", "contact_email": "sample@example.com"})
         for i, (name, team, role, dept) in enumerate(PEOPLE):
@@ -76,3 +86,8 @@ def fill(db: Database) -> None:
                 for n in range(min(capacity, 23)):
                     if days > 0:
                         rules.register(conn, row["id"], {"name": f"Sample Student {n + 1}", "email": f"student{n + 1}@example.com", "reg_no": f"4000{n:02}", "phone": "", "department": "Computer Science"})
+        for title, team, stage, summary, stack in PROJECTS:
+            add(conn, projects, ProjectIn(title=title, team=team, stage=stage, summary=summary, stack=stack, people="Sample Ayesha, Sample Hamza", repo_url="https://github.com").model_dump())
+        for question, answer in FAQS:
+            add(conn, faqs, FaqIn(question=question, answer=answer).model_dump())
+        add(conn, announcements, AnnouncementIn(title="Sample: Tidebreak 24 registration is open", body="Made-up news. **Bold** works here too.", link_url="https://example.com", link_label="Register", pinned=True).model_dump())

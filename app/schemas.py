@@ -203,6 +203,46 @@ class LogIn(Body):
     result_url: Url = ""
 
 
+class ProjectIn(Body):
+    title: line(100, 2)
+    summary: line(400) = ""
+    team: Team
+    stage: Literal["idea", "building", "testing", "shipped"] = "idea"
+    stack: Annotated[list[line(40, 1)], Field(max_length=12), AfterValidator(_no_repeats)] = []
+    people: line(300) = ""
+    repo_url: Url = ""
+    demo_url: Url = ""
+    sort: Annotated[int, Field(ge=-1000, le=1000)] = 0
+    published: bool = True
+
+
+class AnnouncementIn(Body):
+    title: line(140, 2)
+    body: prose(4000) = ""
+    link_url: Url = ""
+    link_label: line(60) = ""
+    pinned: bool = False
+    expires_at: AwareDatetime | None = None
+    published: bool = True
+
+
+class FaqIn(Body):
+    question: line(200, 5)
+    answer: prose(3000, 1)
+    sort: Annotated[int, Field(ge=-1000, le=1000)] = 0
+
+
+class MessageIn(Body):
+    name: line(100, 2)
+    email: Email
+    topic: Literal["Question", "Sponsorship", "Collaboration", "Report a problem", "Something else"]
+    body: prose(3000, 10)
+
+
+class MessagePatch(Body):
+    status: Literal["new", "done"]
+
+
 class SettingsPatch(Body):
     applications_open: bool = None
     applications_label: line(80) = None
@@ -255,3 +295,6 @@ class AccountPatch(Body):
 MemberPatch = patch_of(MemberIn)
 LogPatch = patch_of(LogIn)
 EventPatch = patch_of(EventIn)
+ProjectPatch = patch_of(ProjectIn)
+AnnouncementPatch = patch_of(AnnouncementIn)
+FaqPatch = patch_of(FaqIn)

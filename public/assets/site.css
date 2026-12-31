@@ -65,6 +65,8 @@ button, input, select, textarea { font: inherit; color: inherit; border-radius: 
 button { cursor: pointer; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+[tabindex="-1"]:focus { outline: 0; }
+::placeholder { color: var(--soft); opacity: .8; }
 ::selection { background: var(--orange); color: var(--on-orange); }
 
 h1, h2, h3, .display { font-family: var(--display); font-weight: 800; line-height: .92; text-transform: uppercase; text-wrap: balance; letter-spacing: 0; }
@@ -199,7 +201,7 @@ h3 { font-size: clamp(25px, 2.6vw, 32px); line-height: 1; }
 .form { display: grid; gap: 20px; }
 .form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .field { display: grid; gap: 6px; align-content: start; }
-.field > label, .field > legend, legend { font-weight: 600; padding: 0; }
+.field > label:not(.pick), .field > legend, legend { font-weight: 600; padding: 0; }
 .field .hint { font-size: 14px; color: var(--soft); }
 .field input:not([type="checkbox"], [type="radio"]), .field select, .field textarea {
   width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid var(--ink); background: var(--sheet); font-size: 16px;
@@ -222,6 +224,28 @@ h3 { font-size: clamp(25px, 2.6vw, 32px); line-height: 1; }
 .empty .btn { margin-top: 18px; }
 .split { display: grid; grid-template-columns: 1fr 2fr; gap: calc(var(--u) * 2); align-items: start; }
 
+/* ---------- applying ---------- */
+.apply-grid { display: grid; grid-template-columns: 2fr 1fr; gap: var(--u); align-items: start; }
+.form legend.display { font-size: 32px; margin-bottom: 16px; }
+.form > fieldset + fieldset { margin-top: 12px; }
+.pick .hatch { width: 48px; align-self: stretch; margin: -8px -14px -8px auto; border-left: 1px solid var(--ink); }
+.steps { counter-reset: s; margin-top: 16px; }
+.steps li { counter-increment: s; padding: 12px 0 12px 40px; position: relative; border-top: 1px solid var(--line); }
+.steps li::before { content: counter(s); position: absolute; left: 0; font: 800 28px/1 var(--display); }
+.stub { display: grid; gap: 18px; justify-items: start; }
+.stub-mark { width: 168px; background: var(--orange); color: var(--on-orange); }
+.stub-code { font-size: clamp(26px, 4.4vw, 46px); line-height: 1.1; background: var(--tint); padding: 14px 20px; user-select: all; }
+.track { display: grid; grid-template-columns: repeat(3, 1fr); margin: 28px 0; border: 1px solid var(--ink); }
+.track li { padding: 12px 16px; font-weight: 600; color: var(--soft); }
+.track li + li { border-left: 1px solid var(--ink); }
+.track .done { background: var(--tint); color: var(--ink); }
+.track .here { background: var(--orange); color: var(--on-orange); }
+.prose { max-width: 780px; }
+.prose > * + * { margin-top: 12px; }
+.prose > h3:not(:first-child) { margin-top: 32px; }
+.prose ul { list-style: square; padding-left: 22px; }
+.prose ol { list-style: decimal; padding-left: 22px; }
+
 /* ---------- title block: the bottom corner of every engineering drawing ---------- */
 .foot { margin-top: calc(var(--u) * 4); background: var(--sheet); border-top: 1px solid var(--ink); }
 .foot .wrap { padding-block: calc(var(--u) * 2); display: grid; grid-template-columns: 1fr minmax(0, 27.500rem); gap: calc(var(--u) * 2); align-items: end; }
@@ -243,7 +267,7 @@ h3 { font-size: clamp(25px, 2.6vw, 32px); line-height: 1; }
   .menu { display: block; order: 3; }
   .tools { margin-left: auto; }
   .top .join { padding: 0 18px; }
-  .claim, .split, .foot .wrap { grid-template-columns: minmax(0, 1fr); }
+  .claim, .split, .apply-grid, .foot .wrap { grid-template-columns: minmax(0, 1fr); }
   .claim > :first-child { padding-bottom: var(--u); }
   .claim-side { border-top: 1px solid var(--ink); }
   .teams { grid-template-columns: minmax(0, 1fr); }

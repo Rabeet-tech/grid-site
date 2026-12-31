@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from .conftest import AUTH, TOKEN
+from .test_api import apply
 
 PASSWORD = "correct horse battery"
 
@@ -92,7 +93,7 @@ def test_roles(app, client):
     head = setup_president(client)
     editor, eh, _ = add_account(app, client, head, "editor", "editor@example.com")
     lead, lh, _ = add_account(app, client, head, "lead", "lead@example.com")
-    client.post("/api/applications", json={"name": "Ali Khan", "email": "ali@gmail.com", "department": "Computer Science"})
+    apply(client)
 
     assert editor.post("/api/admin/members", json={"name": "Sara", "team": "rnd"}, headers=eh).status_code == 201
     assert editor.get("/api/admin/applications").status_code == 403

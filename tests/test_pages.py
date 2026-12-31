@@ -8,7 +8,7 @@ from app.config import ROOT
 
 from .conftest import AUTH
 
-PAGES = ["/", "/team", "/log", "/join"]
+PAGES = ["/", "/team", "/log", "/join", "/status", "/privacy"]
 
 
 @pytest.mark.parametrize("path", PAGES)

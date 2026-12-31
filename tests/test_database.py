@@ -70,14 +70,11 @@ def test_supabase_connection_strings_are_accepted(monkeypatch, url):
 
 
 def test_forwarded_address_is_ignored_without_a_proxy(client):
-    from .test_api import apply
-
-    codes = []
-    for i in range(6):
-        body = {"name": "Ali Khan", "email": f"u{i}@gmail.com", "department": "Computer Science"}
-        codes.append(client.post("/api/applications", json=body, headers={"x-forwarded-for": f"10.0.0.{i}"}).status_code)
-    assert codes == [201] * 5 + [429]
-    assert apply(client).status_code == 429
+    body = {"reference": "GRID-2222-2222", "email": "a@example.com"}
+    codes = [
+        client.post("/api/applications/status", json=body, headers={"x-forwarded-for": f"10.0.0.{i}"}).status_code for i in range(31)
+    ]
+    assert codes == [404] * 30 + [429]
 
 
 def test_oversized_body_is_refused(client):

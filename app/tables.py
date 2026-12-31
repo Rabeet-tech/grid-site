@@ -102,6 +102,16 @@ applications = Table(
     text("email", unique=True),
     text("department"),
     text("status", default="new"),
+    text("reference", unique=True),
+    text("reg_no"),
+    text("phone"),
+    text("year"),
+    Column("teams", Json, nullable=False, default=list, server_default="[]"),
+    text("skills"),
+    text("why"),
+    text("link"),
+    text("notes"),
+    text("reviewed_by"),
     created(),
 )
 

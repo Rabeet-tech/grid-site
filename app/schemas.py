@@ -56,14 +56,48 @@ def patch_of(model: type[Body]) -> type[Body]:
     return create_model(f"{model.__name__}Patch", __base__=Body, **fields)
 
 
+def _pattern(regex: str, message: str):
+    def check(value: str) -> str:
+        if value and not re.fullmatch(regex, value):
+            raise ValueError(message)
+        return value
+
+    return AfterValidator(check)
+
+
+def _no_repeats(value: list) -> list:
+    return list(dict.fromkeys(value))
+
+
+RegNo = Annotated[line(24, 4), _pattern(r"[A-Za-z0-9/-]+", "Use only letters, numbers, dashes and slashes.")]
+Phone = Annotated[line(20), _pattern(r"\+?[0-9][0-9 ()-]{8,}", "Enter a full phone number, like 0300 1234567.")]
+Agreed = Annotated[Literal[True], Field(description="The person ticked the consent box")]
+Year = Literal["1st year", "2nd year", "3rd year", "4th year", "Postgraduate"]
+ApplicationStatus = Literal["new", "interview", "accepted", "waitlist", "rejected"]
+
+
 class ApplicationIn(Body):
     name: line(100, 2)
     email: Email
+    reg_no: RegNo
+    phone: Phone = ""
     department: line(80, 1)
+    year: Year
+    teams: Annotated[list[Team], Field(min_length=1, max_length=3), AfterValidator(_no_repeats)]
+    skills: line(300) = ""
+    why: prose(1200, 20)
+    link: Url = ""
+    consent: Agreed
+
+
+class ApplicationLookup(Body):
+    reference: Annotated[line(20, 4), AfterValidator(str.upper)]
+    email: Email
 
 
 class ApplicationPatch(Body):
-    status: Literal["new", "accepted", "waitlist", "rejected"]
+    status: ApplicationStatus = None
+    notes: prose(4000) = None
 
 
 class Links(Body):

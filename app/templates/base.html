@@ -59,8 +59,9 @@
         {% for href, label in NAV %}
         <a href="{{ href }}">{{ label }}</a>
         {% endfor %}
-        {% block footlinks %}{% endblock %}
         <a href="/join">Join</a>
+        <a href="/status">Application status</a>
+        <a href="/privacy">Your data</a>
         {% if site.contact_email %}<a href="mailto:{{ site.contact_email }}">Email us</a>{% endif %}
       </nav>
     </div>

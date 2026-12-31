@@ -3,17 +3,62 @@
 <div class="wrap">
   <header class="page-top"><h1>Join G.R.I.D</h1><p class="lede">Open to every department at PNEC. You don't need experience, only something you want to build or find out.</p></header>
   {% if site.applications_open %}
-  <form class="sheet pad form" id="join" data-post="/applications" data-thanks="Got it. We'll email you about the next step." style="max-width:720px">
-    <div class="field"><label for="name">Full name</label><input id="name" name="name" autocomplete="name" required minlength="2" maxlength="100"></div>
-    <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="200"></div>
-    <div class="field"><label for="department">Department</label>
-      <select id="department" name="department" required><option value="">Pick one</option>{% for d in site.departments %}<option>{{ d }}</option>{% endfor %}</select></div>
-    <div class="row"><button class="btn go" type="submit">Send application</button></div>
-    <p class="form-note" role="status"></p>
-    <noscript><p>This form needs JavaScript turned on.</p></noscript>
-  </form>
+  <div class="apply-grid">
+    <form class="sheet pad form" id="join" data-post="/applications">
+      <fieldset class="form"><legend class="display">You</legend>
+        <div class="two">
+          <div class="field"><label for="name">Full name</label><input id="name" name="name" autocomplete="name" required minlength="2" maxlength="100"></div>
+          <div class="field"><label for="reg_no">CMS ID</label><input id="reg_no" name="reg_no" required minlength="4" maxlength="24" pattern="[A-Za-z0-9\/\-]+" data-problem="Use only letters, numbers, dashes and slashes."></div>
+        </div>
+        <div class="two">
+          <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="200"></div>
+          <div class="field"><label for="phone">Phone <span class="hint">(optional)</span></label><input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="20"></div>
+        </div>
+        <div class="two">
+          <div class="field"><label for="department">Department</label>
+            <select id="department" name="department" required><option value="">Pick one</option>{% for d in site.departments %}<option>{{ d }}</option>{% endfor %}</select></div>
+          <div class="field"><label for="year">Year</label>
+            <select id="year" name="year" required><option value="">Pick one</option>{% for y in years %}<option>{{ y }}</option>{% endfor %}</select></div>
+        </div>
+      </fieldset>
+      <fieldset class="form"><legend class="display">What you want to do</legend>
+        <fieldset class="field" data-need="Pick at least one team."><legend>Which teams interest you?</legend>
+          <div class="picks">
+            {% for key, t in TEAMS.items() %}
+            <label class="pick"><input type="checkbox" name="teams" value="{{ key }}" data-list><span>{{ t.name }}</span><i class="hatch {{ key }}" aria-hidden="true"></i></label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <div class="field"><label for="why">What do you want to build or find out?</label><span class="hint" id="why-hint">A few honest sentences are better than an essay.</span><textarea id="why" name="why" required minlength="20" maxlength="1200" aria-describedby="why-hint"></textarea></div>
+        <div class="field"><label for="skills">Anything you already know <span class="hint">(optional)</span></label><input id="skills" name="skills" maxlength="300" placeholder="Python, soldering, video editing"></div>
+        <div class="field"><label for="link">Link to something you made <span class="hint">(optional)</span></label><input id="link" name="link" type="url" maxlength="400" placeholder="https://"></div>
+      </fieldset>
+      <div class="field"><label class="pick"><input type="checkbox" name="consent" required><span>G.R.I.D's leads can store and read these details to review my application. <a href="/privacy">What we store</a></span></label></div>
+      <div class="row"><button class="btn go" type="submit">Send application</button></div>
+      <p class="form-note" role="status"></p>
+      <noscript><p>This form needs JavaScript turned on.</p></noscript>
+    </form>
+    <section class="sheet pad stub" id="sent" hidden tabindex="-1">
+      <div class="stub-mark" id="sent-mark"></div>
+      <h2>You're in the queue, <span id="sent-name"></span></h2>
+      <p>This is your reference code. Save it, because it's how you check on your application.</p>
+      <p class="stub-code code" id="sent-code"></p>
+      <p class="row"><button class="btn go" type="button" id="copy">Copy code</button><a class="btn" href="/status">Check status</a></p>
+    </section>
+    <aside class="sheet pad">
+      <h3>What happens next</h3>
+      <ol class="steps">
+        <li><b>You apply.</b> You get a reference code straight away.</li>
+        <li><b>A lead reads it.</b> A person, not a filter.</li>
+        <li><b>We might talk.</b> Some applicants are asked for a short interview.</li>
+        <li><b>You hear back.</b> Check your status here at any time.</li>
+      </ol>
+      <p class="small" style="margin-top:20px">Already applied? <a href="/status">Check your status</a></p>
+    </aside>
+  </div>
   {% else %}
-  <div class="empty"><h3>Applications are closed</h3><p>{{ site.applications_label }}. Check back here when they reopen.</p></div>
+  <div class="empty"><h3>Applications are closed</h3><p>{{ site.applications_label }}. Check back here when they reopen.</p><a class="btn" href="/status">Check an application</a></div>
   {% endif %}
 </div>
 {% endblock %}
+{% block scripts %}<script src="/assets/join.js?v={{ release }}" defer></script>{% endblock %}

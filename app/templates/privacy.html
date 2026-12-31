@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="wrap">
+  <header class="page-top"><h1>Your data</h1><p class="lede">What this website stores about you, who can see it, and how to remove it.</p></header>
+  <div class="sheet pad prose">
+    <h3>When you apply</h3>
+    <p>We store what you type into the form: your name, email, CMS ID, phone if you give it, department, year, team choices and answers. G.R.I.D's leads and president can read it. Nobody else can, and it isn't used for anything except reviewing your application.</p>
+    <h3>Removing it</h3>
+    <p>You can delete your application yourself on the <a href="/status">status page</a> with your reference code. {% if site.contact_email %}You can also email <a href="mailto:{{ site.contact_email }}">{{ site.contact_email }}</a>.{% endif %}</p>
+    <h3>What we don't do</h3>
+    <p>There are no ads, analytics or tracking cookies here. To stop spam, the server counts requests using a scrambled form of your network address, which it clears after about two days. Your theme choice stays in your own browser.</p>
+  </div>
+</div>
+{% endblock %}

@@ -49,7 +49,8 @@ Public
 | `GET /api/site` | applications open/closed, join-section label, handle, contact email, department list |
 | `GET /api/members?team=rnd\|software\|comms` | members, ordered by `sort` then id |
 | `GET /api/log` | milestones, newest first |
-| `POST /api/applications` | `{name, email, department}`. 201 ok, 409 already applied, 403 closed, 422 invalid, 429 too many (5 per 10 min per IP) |
+| `POST /api/applications` | the join form (`ApplicationIn` in `app/schemas.py`). Returns a reference code. 409 already applied, 403 closed, 422 invalid, 429 too many |
+| `POST /api/applications/status`, `.../withdraw` | `{reference, email}`: check on an application, or delete it |
 
 Admin. Leads sign in with an account; scripts can send `Authorization: Bearer <ADMIN_TOKEN>`, which acts as president.
 
@@ -64,7 +65,7 @@ The first account is made with `POST /api/auth/setup` (`{token, name, email, pas
 | | |
 |---|---|
 | `GET /api/admin/applications[?status=]`, `GET .../applications.csv` | review / export (CSV is formula-injection safe) |
-| `PATCH /api/admin/applications/{id}` | `{status: new\|accepted\|waitlist\|rejected}` |
+| `PATCH /api/admin/applications/{id}` | `{status: new\|interview\|accepted\|waitlist\|rejected, notes}` |
 | `DELETE /api/admin/applications/{id}` | remove an applicant's data |
 | `GET/POST /api/admin/members`, `PATCH/DELETE .../members/{id}`, `PUT .../members/{id}/photo` | manage members |
 | `POST /api/admin/log`, `PATCH/DELETE .../log/{id}` | manage milestones (`kind`: Hackathon, Project, Research, Event) |

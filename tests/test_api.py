@@ -6,7 +6,10 @@ PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
 
 
 def apply(client, email="ali@gmail.com", **over):
-    body = {"name": "Ali Khan", "email": email, "department": "Computer Science", **over}
+    body = {
+        "name": "Ali Khan", "email": email, "reg_no": "412345", "department": "Computer Science", "year": "2nd year",
+        "teams": ["software"], "why": "I want to build things with other people.", "consent": True, **over,
+    }
     return client.post("/api/applications", json=body)
 
 
@@ -35,7 +38,10 @@ def test_apply_ok_then_duplicate(client):
 
 @pytest.mark.parametrize(
     "over",
-    [{"email": "not-an-email"}, {"name": "A"}, {"department": ""}, {"extra": "x"}],
+    [
+        {"email": "not-an-email"}, {"name": "A"}, {"department": ""}, {"extra": "x"}, {"consent": False}, {"teams": []},
+        {"teams": ["chess"]}, {"why": "short"}, {"link": "javascript:alert(1)"}, {"phone": "call me"}, {"reg_no": "<b>1</b>"}, {"year": "9th year"},
+    ],
 )
 def test_apply_validation(client, over):
     assert apply(client, **over).status_code == 422
@@ -52,9 +58,37 @@ def test_apply_closed(client):
 
 
 def test_apply_rate_limited(client):
-    for i in range(5):
+    """40 per network, because a campus shares one address. 5 per email, because a person does not."""
+    for i in range(40):
         assert apply(client, email=f"u{i}@gmail.com").status_code == 201
-    assert apply(client, email="u99@gmail.com").status_code == 429
+    r = apply(client, email="u99@gmail.com")
+    assert r.status_code == 429 and int(r.headers["retry-after"]) > 0
+
+
+def test_one_email_cannot_hammer_the_form(client):
+    assert [apply(client).status_code for _ in range(6)] == [201, 409, 409, 409, 409, 429]
+
+
+def test_tracking_an_application(client):
+    ref = apply(client).json()["reference"]
+    look = lambda **over: client.post("/api/applications/status", json={"reference": ref, "email": "ali@gmail.com", **over})
+    assert look().json()["status"] == "new"
+    assert look(reference=ref.lower()).status_code == 200
+    assert look(email="someone@else.com").status_code == 404
+    assert look(reference="GRID-2222-2222").status_code == 404
+
+    row = client.get("/api/admin/applications", headers=AUTH).json()[0]
+    client.patch(f"/api/admin/applications/{row['id']}", json={"status": "interview", "notes": "Strong on embedded"}, headers=AUTH)
+    assert look().json()["status"] == "interview"
+    assert "Strong on embedded" not in look().text  # reviewer notes stay with reviewers
+
+
+def test_withdrawing_deletes_the_application(client):
+    ref = apply(client).json()["reference"]
+    body = {"reference": ref, "email": "ali@gmail.com"}
+    assert client.post("/api/applications/withdraw", json={**body, "email": "someone@else.com"}).status_code == 404
+    assert client.post("/api/applications/withdraw", json=body).status_code == 200
+    assert client.get("/api/admin/applications", headers=AUTH).json() == []
 
 
 # ---------- admin auth ----------

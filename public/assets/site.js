@@ -81,7 +81,7 @@
       note.className = "err"; note.id = "err-" + i + "-" + (form.id || "form"); note.textContent = errors[name];
       holder.appendChild(note);
       f.setAttribute("aria-invalid", "true"); f.setAttribute("aria-errormessage", note.id);
-      first = first || f;
+      if (!first || f.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING) first = f;
     });
     if (first) first.focus();
     return !!first;
@@ -103,6 +103,9 @@
       e.preventDefault();
       var errors = {};
       Array.prototype.forEach.call(form.elements, function (f) { if (f.name && f.willValidate && !f.validity.valid && !errors[f.name]) errors[f.name] = problem(f); });
+      form.querySelectorAll("[data-need]").forEach(function (group) {
+        if (!group.querySelector(":checked")) errors[group.querySelector("input").name] = group.dataset.need;
+      });
       GRID.showErrors(form, errors);
       if (Object.keys(errors).length) return GRID.say(form, "Check the marked fields.", "bad");
       var button = form.querySelector('[type="submit"]'), label = button.textContent;
@@ -116,3 +119,22 @@
     });
   });
 })();
+
+// A mirrored cell pattern drawn from any piece of text: the same text always gives the same pattern.
+GRID.pattern = function (text) {
+  "use strict";
+  var h = 2166136261, bits = [], NS = "http://www.w3.org/2000/svg";
+  for (var i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  for (i = 0; i < 28; i++) { h = Math.imul(h ^ (h >>> 15), 2246822519) ^ (h >>> 13); bits.push(h & 1); }
+  var d = "";
+  bits.forEach(function (on, n) {
+    if (!on) return;
+    var x = n % 4, y = Math.floor(n / 4);
+    d += "M" + (x + 1) + " " + (y + 1) + "h1v1h-1z";
+    if (x < 3) d += "M" + (7 - x) + " " + (y + 1) + "h1v1h-1z";
+  });
+  var svg = document.createElementNS(NS, "svg"), path = document.createElementNS(NS, "path");
+  svg.setAttribute("viewBox", "0 0 9 9"); svg.setAttribute("shape-rendering", "crispEdges"); svg.setAttribute("aria-hidden", "true");
+  path.setAttribute("d", d); path.setAttribute("fill", "currentColor"); svg.appendChild(path);
+  return svg;
+};

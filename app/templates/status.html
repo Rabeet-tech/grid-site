@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="wrap">
+  <header class="page-top"><h1>Your application</h1><p class="lede">Enter the reference code you got when you applied, and the email you used.</p></header>
+  <div class="apply-grid">
+    <form class="sheet pad form" id="lookup" data-post="/applications/status">
+      <div class="field"><label for="reference">Reference code</label><input class="code" id="reference" name="reference" required minlength="4" maxlength="20" placeholder="GRID-0000-0000" autocapitalize="characters" autocomplete="off" spellcheck="false"></div>
+      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="200"></div>
+      <div class="row"><button class="btn go" type="submit">Check status</button></div>
+      <p class="form-note" role="status"></p>
+    </form>
+    <section class="sheet pad" id="result" hidden tabindex="-1">
+      <p class="soft" id="r-who"></p>
+      <h2 id="r-title"></h2>
+      <p class="lede" id="r-text" style="margin-top:12px"></p>
+      <ol class="track" id="r-track"><li>Received</li><li>Interview</li><li>Decision</li></ol>
+      <button class="btn" type="button" id="withdraw">Withdraw and delete my application</button>
+      <p class="form-note" role="status" id="r-note"></p>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/assets/join.js?v={{ release }}" defer></script>{% endblock %}

@@ -2,7 +2,7 @@
 
 import csv
 import io
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import select
@@ -11,7 +11,7 @@ from starlette.concurrency import run_in_threadpool
 from .. import site
 from ..auth import Admin, needs, record
 from ..db import add, change, get, remove, rows
-from ..schemas import ApplicationPatch, LogIn, LogPatch, MemberIn, MemberPatch, SettingsPatch
+from ..schemas import ApplicationPatch, ApplicationStatus, LogIn, LogPatch, MemberIn, MemberPatch, SettingsPatch
 from ..storage import read_image
 from ..tables import activity, applications, log_entries, members
 from .public import list_members, log_out, member_out
@@ -25,7 +25,7 @@ President = Annotated[Admin, Depends(needs("president"))]
 
 # ---------- applications ----------
 @router.get("/applications")
-def list_applications(request: Request, _: Lead, status: Literal["new", "accepted", "waitlist", "rejected"] | None = None):
+def list_applications(request: Request, _: Lead, status: ApplicationStatus | None = None):
     stmt = select(applications).order_by(applications.c.created_at.desc(), applications.c.id.desc())
     if status:
         stmt = stmt.where(applications.c.status == status)
@@ -56,14 +56,20 @@ def export_applications(request: Request, who: Lead):
     with request.app.state.db.tx() as conn:
         record(conn, who, "Exported applications")
         data = rows(conn, select(applications).order_by(applications.c.id))
-    return csv_response("applications.csv", ["id", "name", "email", "department", "status", "created_at"], data)
+    for row in data:
+        row["teams"] = ", ".join(row["teams"])
+    columns = ["reference", "status", "name", "email", "phone", "reg_no", "department", "year", "teams", "skills", "why", "link", "notes", "reviewed_by", "created_at"]
+    return csv_response("applications.csv", columns, data)
 
 
 @router.patch("/applications/{id_}")
 def update_application(request: Request, who: Lead, id_: int, body: ApplicationPatch):
     with request.app.state.db.tx() as conn:
-        row = change(conn, applications, id_, body.model_dump(), "Application")
-        record(conn, who, f"Set application to {row['status']}", row["name"])
+        values = body.model_dump(exclude_unset=True)
+        if "status" in values:
+            values["reviewed_by"] = who.name
+        row = change(conn, applications, id_, values, "Application")
+        record(conn, who, f"Set application to {row['status']}" if "status" in values else "Edited notes on application", row["name"])
         return row
 
 
